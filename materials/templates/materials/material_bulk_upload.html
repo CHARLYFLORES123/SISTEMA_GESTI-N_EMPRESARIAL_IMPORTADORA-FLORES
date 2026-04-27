@@ -1,0 +1,181 @@
+{% extends 'major/base.html' %}
+{% load static %}
+{% block title %}Cargar Materiales{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="text-center mb-4">
+        <h2 class="fw-bold text-dark d-inline-block border-bottom border-primary border-3 pb-2">
+            <i class="bi bi-cloud-arrow-up-fill text-primary"></i> Carga Masiva: Materiales
+        </h2>
+    </div>
+
+    <div class="card shadow-lg border-0 rounded-4 overflow-hidden mx-auto" style="max-width: 750px;">
+        
+        {% if messages %}
+        <div class="px-4 pt-4">
+            {% for message in messages %}
+            <div class="alert {% if message.tags == 'success' %}alert-success{% else %}alert-danger{% endif %} alert-dismissible fade show rounded-3 shadow-sm py-2" role="alert">
+                <i class="bi {% if message.tags == 'success' %}bi-check-circle-fill{% else %}bi-exclamation-octagon-fill{% endif %} me-2"></i>
+                <small class="fw-bold">{{ message }}</small>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="padding: 0.8rem;"></button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if not report_generated %}
+        <div class="card-body p-4 p-md-5 text-center">
+            <div class="mb-4">
+                <h4 class="fw-bold text-gray-800">Paso 1: Preparación</h4>
+                <p class="text-muted small">Siga el formato de la plantilla oficial.</p>
+            </div>
+
+            <div class="mb-4">
+                <a href="{% url 'materials:download_template_materials' %}" class="btn btn-outline-primary btn-sm px-4 fw-bold rounded-pill transition-all shadow-sm">
+                    <i class="bi bi-file-earmark-arrow-down me-1"></i> Descargar Plantilla CSV
+                </a>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" class="mx-auto" style="max-width: 500px;">
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                <div class="alert alert-danger small py-2">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <div class="mb-4 position-relative">
+                    <label for="{{ form.csv_file.id_for_label }}" class="dropzone-custom d-flex flex-column align-items-center justify-content-center w-100 border border-2 border-dashed border-primary rounded-4 bg-light cursor-pointer transition-all" style="height: 200px;">
+                        <div class="icon-box bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mb-2 shadow-sm">
+                            <i class="bi bi-cloud-arrow-up fs-2"></i>
+                        </div>
+                        <p class="mb-1 fw-bold text-dark small">Arrastre su archivo aquí</p>
+                        <p class="text-muted extra-small mb-2">o haga clic para buscar</p>
+                        <span class="badge bg-white text-primary border px-3 rounded-pill extra-small shadow-sm">
+                            {{ form.csv_file.help_text|default:".CSV" }}
+                        </span>
+                        <input type="file" name="{{ form.csv_file.html_name }}" id="{{ form.csv_file.id_for_label }}" class="position-absolute h-100 w-100 opacity-0 cursor-pointer" required onchange="updateFileName(this)">
+                    </label>
+                    <div id="file-chosen" class="mt-2 text-primary small fw-bold"></div>
+
+                    {% if form.csv_file.errors %}
+                    <div class="text-danger extra-small mt-2 fw-bold bg-danger-subtle py-1 rounded">
+                        <i class="bi bi-x-circle"></i> {{ form.csv_file.errors|striptags }}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-center gap-2 pt-2">
+                    <a href="{% url 'materials:materials_list' %}" class="btn btn-light px-4 rounded-pill fw-bold border btn-sm text-secondary">
+                        Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-primary px-4 rounded-pill fw-bold btn-sm shadow">
+                        <i class="bi bi-rocket-takeoff me-1"></i> Procesar Archivo
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+
+        {% if report_generated %}
+        <div class="card-body p-4">
+            <div class="text-center mb-4">
+                <h4 class="fw-bold text-dark"><i class="bi bi-bar-chart-fill text-primary me-2"></i>Resultados</h4>
+            </div>
+            
+            <div class="row g-2 mb-4 justify-content-center">
+                <div class="col-12 col-sm-4">
+                    <div class="bg-primary-subtle p-2 rounded-3 text-center border">
+                        <small class="text-primary fw-bold d-block extra-small uppercase">Total</small>
+                        <h4 class="fw-black mb-0">{{ total_rows }}</h4>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="bg-success-subtle p-2 rounded-3 text-center border">
+                        <small class="text-success fw-bold d-block extra-small uppercase">Éxito</small>
+                        <h4 class="fw-black mb-0">{{ successful_count }}</h4>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="bg-danger-subtle p-2 rounded-3 text-center border">
+                        <small class="text-danger fw-bold d-block extra-small uppercase">Error</small>
+                        <h4 class="fw-black mb-0">{{ error_count }}</h4>
+                    </div>
+                </div>
+            </div>
+
+            {% if error_records %}
+            <div class="mb-4">
+                <h6 class="fw-bold text-danger px-1 small"><i class="bi bi-exclamation-triangle-fill me-1"></i> Errores Detectados</h6>
+                <div class="overflow-auto custom-scrollbar px-1" style="max-height: 300px;">
+                    {% for record in error_records %}
+                    <div class="card mb-2 border-danger-subtle shadow-sm">
+                        <div class="card-header py-1 bg-danger-subtle d-flex justify-content-between align-items-center">
+                            <small class="fw-bold text-danger">FILA #{{ record.row }}</small>
+                            <span class="badge bg-danger extra-small">Corregir</span>
+                        </div>
+                        <div class="card-body py-2 px-3">
+                            <p class="mb-1 fw-bold text-dark small">{{ record.data.name|default:'Sin Nombre' }}</p>
+                            <div class="row g-1">
+                                {% for field, error_msg in record.errors.items %}
+                                <div class="col-12 col-sm-6">
+                                    <div class="bg-light p-1 border rounded extra-small">
+                                        <span class="text-danger fw-bold uppercase" style="font-size: 9px;">{{ field }}</span>
+                                        <p class="mb-0 text-muted" style="font-size: 10px;">{{ error_msg }}</p>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if successful_records %}
+            <div class="mb-4">
+                <h6 class="fw-bold text-success px-1 small"><i class="bi bi-check-circle-fill me-1"></i> Procesados Correctamente</h6>
+                <div class="d-flex flex-wrap gap-2 overflow-auto custom-scrollbar p-1" style="max-height: 150px;">
+                    {% for record in successful_records %}
+                    <div class="badge bg-success-subtle border border-success-subtle text-success p-2 d-flex align-items-center rounded-3 shadow-sm">
+                        <span class="bg-success text-white rounded-circle me-2 d-flex align-items-center justify-content-center" style="width:16px; height:16px; font-size:9px;">{{ record.row }}</span>
+                        <small style="font-size: 10px;">{{ record.data.name|truncatechars:15 }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="text-center pt-3 border-top">
+                <a href="{% url 'materials:materials_list' %}" class="btn btn-dark btn-sm px-5 rounded-pill fw-bold shadow">
+                    Finalizar y Volver
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .dropzone-custom { transition: all 0.2s ease; }
+    .dropzone-custom > *:not(input) { pointer-events: none; }
+    .dropzone-custom:hover { background-color: #f8faff !important; border-color: #0d6efd !important; transform: scale(1.01); }
+    .icon-box { width: 50px; height: 50px; }
+    .extra-small { font-size: 0.75rem; }
+    .uppercase { text-transform: uppercase; letter-spacing: 0.5px; }
+    .custom-scrollbar::-webkit-scrollbar { width: 5px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #f8f9fa; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #dee2e6; border-radius: 10px; }
+</style>
+
+<script>
+    function updateFileName(input) {
+        const display = document.getElementById('file-chosen');
+        display.innerHTML = input.files.length > 0 ? 
+            `<i class="bi bi-file-earmark-check"></i> ${input.files[0].name}` : "";
+    }
+</script>
+{% endblock %}

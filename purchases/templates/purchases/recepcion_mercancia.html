@@ -1,0 +1,258 @@
+{% extends "major/base.html" %}
+{% load static %}
+
+{% block title %}
+Recepción de Mercancía - {{ orden_compra.id_orden_compra }}
+{% endblock %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-11">
+            
+            <div class="d-flex align-items-center mb-4 border-bottom pb-3">
+                <div class="bg-success text-white p-3 rounded-3 me-3 shadow">
+                    <i class="fas fa-truck-loading fa-lg"></i>
+                </div>
+                <div>
+                    <h2 class="fw-bold text-dark mb-0">Recepción de Mercancía</h2>
+                    <p class="text-muted mb-0">Contabilización de entrada a inventario</p>
+                </div>
+            </div>
+
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                <div class="card-header bg-dark py-3 px-4">
+                    <h5 class="card-title text-white mb-0 fw-bold">
+                        <i class="fas fa-file-alt me-2 text-success"></i>
+                        Orden de Compra Ref: {{ orden_compra.id_orden_compra }}
+                    </h5>
+                </div>
+
+                <div class="card-body p-4 p-md-5 bg-white">
+                    <form id="goods-receipt-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="po_pk" id="po_pk" value="{{ orden_compra.pk }}">
+                        
+                        <div class="row g-4 mb-5">
+                            <div class="col-md-5">
+                                <label for="fecha_recibo" class="form-label fw-bold text-muted small text-uppercase">Fecha de Recepción Real</label>
+                                <div class="input-group shadow-sm">
+                                    <span class="input-group-text"><i class="fas fa-calendar-check text-success"></i></span>
+                                    <input type="date" name="fecha_recibo" id="fecha_recibo" required class="form-control">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Información del Proveedor -->
+                        <div class="bg-light rounded-4 p-4 mb-5 border border-start-4 border-success">
+                            <h6 class="text-success fw-bold mb-3"><i class="fas fa-truck me-2"></i>Información del Proveedor</h6>
+                            <div class="row g-3">
+                                <div class="col-md-3 col-6">
+                                    <small class="d-block text-muted fw-bold text-uppercase">Nombre</small>
+                                    <span class="fw-bold">{{ orden_compra.id_supplier.nombre }}</span>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <small class="d-block text-muted fw-bold text-uppercase">ID Fiscal</small>
+                                    <span>{{ orden_compra.id_supplier.id_fiscal }}</span>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <small class="d-block text-muted fw-bold text-uppercase">Ubicación</small>
+                                    <span>{{ orden_compra.id_supplier.ciudad }}, {{ orden_compra.id_supplier.pais }}</span>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <small class="d-block text-muted fw-bold text-uppercase">Moneda</small>
+                                    <span class="badge bg-success">{{ orden_compra.id_supplier.moneda }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <h5 class="fw-bold text-dark mb-3"><i class="fas fa-list-ol me-2"></i>Artículos para Recibir</h5>
+                            
+                            <div class="table-responsive rounded-3 border">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="bg-dark text-white">
+                                        <tr>
+                                            <th class="text-center py-3" style="width: 50px;">#</th>
+                                            <th class="py-3">Material</th>
+                                            <th class="py-3 text-center">Pedido</th>
+                                            <th class="py-3 text-center">Ya Recibido</th>
+                                            <th class="py-3 text-center text-warning">Pendiente</th>
+                                            <th class="py-3" style="width: 140px;">Recibir Ahora</th>
+                                            <th class="py-3">Ubicación Destino</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="receipt-lines-container">
+                                        {% for line in lineas_orden %}
+                                        <tr data-line-pk="{{ line.pk }}">
+                                            <td class="text-center fw-bold text-muted">{{ line.posicion }}</td>
+                                            <td>
+                                                <div class="fw-bold">{{ line.id_material.nombre }}</div>
+                                                <small class="text-muted">{{ line.id_material.id_material }}</small>
+                                            </td>
+                                            <td class="text-center">
+                                                {{ line.cantidad }} <small class="text-muted">{{ line.unidad_material.simbolo }}</small>
+                                            </td>
+                                            <td class="text-center fw-bold text-success">
+                                                {{ line.cantidad_recibida }}
+                                            </td>
+                                            <td class="text-center fw-bold text-warning">
+                                                {{ line.cantidad_pendiente }}
+                                            </td>
+                                            <td>
+                                                <input type="number" 
+                                                       class="form-control form-control-sm border-success fw-bold text-center qty-input" 
+                                                       value="0" min="0" 
+                                                       max="{{ line.cantidad_pendiente }}"
+                                                       data-pending="{{ line.cantidad_pendiente }}">
+                                            </td>
+                                            <td>
+                                                <select class="form-select form-select-sm location-input" required>
+                                                    <option value="">-- Ubicación --</option>
+                                                    {% for loc in ubicaciones_inventario %}
+                                                        <option value="{{ loc.pk }}" {% if loc.locacion_principal %}selected{% endif %}>
+                                                            {{ loc.codigo }} - {{ loc.nombre }}
+                                                        </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="7" class="text-center py-4 text-muted">No hay líneas pendientes de recepción.</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-4 border-top">
+                            <a href="{% url 'purchases:purchase_order_detail' orden_compra.pk %}" class="btn btn-light text-secondary fw-bold px-4">
+                                <i class="fas fa-times me-2"></i>Cancelar
+                            </a>
+                            <button type="submit" id="submit-btn" class="btn btn-success px-5 py-2 fw-bold shadow">
+                                <i class="fas fa-check-circle me-2"></i>CONTABILIZAR RECEPCIÓN
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --bs-success: #1a5c37;
+        --bs-success-rgb: 26, 92, 55;
+    }
+    body { background-color: #f8fafc; }
+    .form-control:focus, .form-select:focus {
+        border-color: var(--bs-success);
+        box-shadow: 0 0 0 0.25rem rgba(var(--bs-success-rgb), 0.1);
+    }
+    .table thead th {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+</style>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('goods-receipt-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const dateInput = document.getElementById('fecha_recibo');
+
+    // Inicializar con la fecha de hoy
+    if (!dateInput.value) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const poPk = document.getElementById('po_pk').value;
+        const lineas = [];
+
+        // Extraer solo líneas con cantidad > 0
+        document.querySelectorAll('#receipt-lines-container tr[data-line-pk]').forEach(row => {
+            const linePk = row.dataset.linePk;
+            const qtyInput = row.querySelector('.qty-input');
+            const qty = parseInt(qtyInput.value) || 0;
+            const pending = parseInt(qtyInput.dataset.pending);
+            const locPk = row.querySelector('.location-input').value;
+            
+            if (qty > 0) {
+                if (qty > pending) {
+                    Swal.fire("Error", "La cantidad en la línea " + row.cells[0].innerText + " excede lo pendiente.", "error");
+                    throw new Error("Validation Error");
+                }
+                if (!locPk) {
+                    Swal.fire("Ubicación faltante", "Seleccione una ubicación para la línea " + row.cells[0].innerText, "warning");
+                    throw new Error("Validation Error");
+                }
+                
+                lineas.push({
+                    linea_pk: linePk,
+                    cantidad_recibida: qty,
+                    locacion_pk: locPk
+                });
+            }
+        });
+
+        if (lineas.length === 0) {
+            Swal.fire("Aviso", "No ha ingresado cantidades para recibir.", "info");
+            return;
+        }
+
+        const confirm = await Swal.fire({
+            title: '¿Confirmar Recepción?',
+            text: "Se generarán los movimientos de stock correspondientes.",
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonColor: '#1a5c37',
+            confirmButtonText: 'Sí, recibir mercancía'
+        });
+
+        if (!confirm.isConfirmed) return;
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>PROCESANDO...';
+
+        try {
+            const response = await fetch("{% url 'purchases:post_recepcion_mercaderia' %}", {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json', 
+                    'X-CSRFToken': '{{ csrf_token }}' 
+                },
+                body: JSON.stringify({ 
+                    po_pk: poPk, 
+                    fecha_recibo: dateInput.value, 
+                    líneas: lineas // IMPORTANTE: Coincidir con la clave 'líneas' del backend
+                })
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok) {
+                await Swal.fire({ title: "¡Éxito!", text: "Recepción contabilizada.", icon: "success", timer: 1500, showConfirmButton: false });
+                window.location.href = result.redirect_url;
+            } else {
+                throw new Error(result.error);
+            }
+        } catch (error) {
+            Swal.fire("Error", error.message, "error");
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-check-circle me-2"></i>CONTABILIZAR RECEPCIÓN';
+        }
+    });
+});
+</script>
+{% endblock extra_js %}

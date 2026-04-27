@@ -1,0 +1,166 @@
+{% extends 'major/base.html' %} 
+{% load static %} 
+
+{% block title %}Create Inventory Movement{% endblock %} 
+
+{% block content %}
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-7">
+      <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-header border-bottom-0 pt-4 pb-0 text-center">
+          <h3 class="fw-bold text-primary">
+            <i class="bi bi-box-seam me-2"></i>Nuevo movimiento
+          </h3>
+          <p class="text-muted small">Complete los detalles del movimiento de inventario</p>
+        </div>
+        
+        <div class="card-body p-4 p-md-5">
+          {% if messages %}
+            <div class="mb-4">
+              {% for message in messages %}
+                <div class="alert {% if message.tags == 'error' %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show" role="alert">
+                  <i class="bi {% if message.tags == 'error' %}bi-exclamation-triangle{% else %}bi-check-circle{% endif %} me-2"></i>
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <form method="post" id="movementForm" novalidate>
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+              </div>
+            {% endif %}
+
+            <!-- Información Principal -->
+            {% for field in form %}
+              {% if field.name != 'target_location' and field.name != 'centro_costos' and field.name != 'descripcion' %}
+                <div class="mb-3">
+                  <label for="{{ field.id_for_label }}" class="form-label fw-bold text-secondary">
+                    {{ field.label }} {% if field.field.required %}<span class="text-danger">*</span>{% endif %}
+                  </label>
+                  {{ field }}
+                  {% if field.errors %}
+                    <div class="text-danger small mt-1"><i class="bi bi-x-circle me-1"></i>{{ field.errors|striptags }}</div>
+                  {% endif %}
+                </div>
+              {% endif %}
+            {% endfor %}
+
+            <!-- Sección Dinámica -->
+            <div id="dynamic-section" class="hidden mt-4 p-4 bg-light rounded-4 border-start border-primary border-4">
+              <h6 class="fw-bold text-primary mb-4 uppercase tracking-wider small">Información Adicional Requerida</h6>
+              
+              <div id="row-target_location" class="mb-3 hidden">
+                <label for="{{ form.target_location.id_for_label }}" class="form-label fw-bold text-secondary">{{ form.target_location.label }}</label>
+                {{ form.target_location }}
+                {% if form.target_location.errors %}
+                  <div class="text-danger small mt-1">{{ form.target_location.errors|striptags }}</div>
+                {% endif %}
+              </div>
+
+              <div id="row-centro_costos" class="mb-3 hidden">
+                <label for="{{ form.centro_costos.id_for_label }}" class="form-label fw-bold text-secondary">{{ form.centro_costos.label }}</label>
+                {{ form.centro_costos }}
+                {% if form.centro_costos.errors %}
+                  <div class="text-danger small mt-1">{{ form.centro_costos.errors|striptags }}</div>
+                {% endif %}
+              </div>
+
+              <div id="row-descripcion" class="mb-3 hidden">
+                <label for="{{ form.descripcion.id_for_label }}" class="form-label fw-bold text-secondary">{{ form.descripcion.label }}</label>
+                {{ form.descripcion }}
+                {% if form.descripcion.errors %}
+                  <div class="text-danger small mt-1">{{ form.descripcion.errors|striptags }}</div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="d-flex gap-2 justify-content-end mt-4 pt-3 border-top">
+              <a href="{% url 'inventory:movimiento_inventario_list' %}" class="btn btn-outline-secondary px-4 py-2 rounded-pill">
+                Cancelar
+              </a>
+              <button id="submit-btn" type="submit" class="btn btn-primary px-4 py-2 rounded-pill shadow-sm">
+                <i class="bi bi-save me-1"></i>Registrar Movimiento
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .form-control, .form-select, .choices__inner {
+    border-radius: 10px !important;
+    padding: 0.75rem !important;
+    background-color: #f8f9fa !important;
+    border: 2px solid #dee2e6 !important;
+  }
+  .form-control:focus, .form-select:focus {
+    background-color: #fff !important;
+    border-color: #0d6efd !important;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.1) !important;
+  }
+  .card { border-radius: 20px; }
+  .btn { font-weight: 600; transition: all 0.3s ease; }
+  .btn:hover { transform: translateY(-2px); }
+  .hidden { display: none !important; }
+</style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("movementForm");
+    const submitBtn = document.getElementById("submit-btn");
+
+    // Retraso para asegurar la carga de librerías externas (ej. Choices.js)
+    setTimeout(() => {
+      const typeSelect = document.getElementById("{{ form.tipo_movimiento.id_for_label }}") || 
+                         document.querySelector('select[name="tipo_movimiento"]');
+      const rowCostCenter = document.getElementById("row-centro_costos");
+      const rowDescription = document.getElementById("row-descripcion");
+      const rowTargetLocation = document.getElementById("row-target_location");
+      const dynamicSection = document.getElementById("dynamic-section");
+
+      const toggleRows = () => {
+        if (!typeSelect || typeSelect.selectedIndex === -1 || !typeSelect.options[typeSelect.selectedIndex]) {
+          [rowCostCenter, rowDescription, rowTargetLocation].forEach(el => el?.classList.add("hidden"));
+          return;
+        }
+
+        const selectedOption = typeSelect.options[typeSelect.selectedIndex];
+        const val = typeSelect.value ? typeSelect.value.toUpperCase() : "";
+        const text = selectedOption.text ? selectedOption.text.toUpperCase() : "";
+        
+        // Detectamos el contexto del movimiento por texto o valor del símbolo
+        const isInternalUse = text.includes("USO INTERNO") || val.includes("INT_USE");
+        const isLoss = text.includes("PERDIDA") || text.includes("PÉRDIDA") || val.includes("LOSS");
+        const isTransfer = text.includes("TRANSFERENCIA") || val.includes("TRANSFER");
+
+        dynamicSection?.classList.toggle("hidden", !isInternalUse && !isLoss && !isTransfer);
+
+        rowCostCenter?.classList.toggle("hidden", !isInternalUse);
+        rowDescription?.classList.toggle("hidden", !isInternalUse && !isLoss);
+        rowTargetLocation?.classList.toggle("hidden", !isTransfer);
+      };
+
+      if (typeSelect) {
+        typeSelect.addEventListener("change", toggleRows);
+        toggleRows();
+      }
+    }, 150);
+
+    form.addEventListener("submit", () => {
+        if (form.checkValidity()) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<span class="spinner-border spinner-border-sm me-2"></span>Registrando...`;
+        }
+    });
+  });
+</script>
+{% endblock %}

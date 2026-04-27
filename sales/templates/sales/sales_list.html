@@ -1,0 +1,134 @@
+{% extends 'major/base.html' %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Lista de Ventas</h2>
+        {% if permissions.sales >= 2 %}
+        <a href="{% url 'sales:formulario_orden_venta' %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm">
+            <i class="bi bi-plus-lg"></i> Agregar
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form method="GET" class="mb-4">
+                <div class="row g-3 align-items-center">
+                    <div class="col-12 col-sm-6 col-md-2 col-lg-1">
+                        <input type="text" name="id_orden_venta" value="{{ request.GET.id_orden_venta }}" placeholder="ID..." class="form-control form-control-sm border-gray-300 rounded-pill shadow-sm">
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                        <input type="text" name="id_customer__id_customer" value="{{ request.GET.id_customer__id_customer }}" placeholder="ID Cliente..." class="form-control form-control-sm border-gray-300 rounded-pill shadow-sm">
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                        <select name="estado" class="form-select form-select-sm border-gray-300 rounded-pill shadow-sm">
+                            <option value="">Estado: Todos</option>
+                            {% for estado in estados_venta %}
+                                <option value="{{ estado.id }}" {% if request.GET.estado == estado.id|stringformat:"s" %}selected{% endif %}>{{ estado.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-lg-7 d-flex gap-2 flex-wrap align-items-center justify-content-lg-end">
+                        <button type="submit" class="btn btn-info btn-sm rounded-pill px-3 shadow-sm" title="Buscar"><i class="bi bi-search"></i></button>
+                        <a href="{% url 'sales:ventas_list' %}" class="btn btn-secondary btn-sm rounded-pill px-3 shadow-sm" title="Limpiar Filtros"><i class="bi bi-arrow-clockwise"></i></a>
+                        <a href="?export=excel&id_orden_venta={{ request.GET.id_orden_venta }}&id_customer__id_customer={{ request.GET.id_customer__id_customer }}&estado={{ request.GET.estado }}" class="btn btn-success btn-sm rounded-pill px-3 shadow-sm" title="Exportar Excel"><i class="bi bi-file-earmark-spreadsheet"></i></a>
+                    </div>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">ID Venta</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Cliente</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Fecha</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Estado</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Progreso Entrega</th>
+                            <th scope="col" class="px-6 py-3 text-center text-xs font-medium uppercase tracking-wider">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sale in page_obj %}
+                        <tr class="align-middle">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">{{ sale.id_orden_venta }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm">{{ sale.id_customer.nombre }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm">{{ sale.fecha_asunto|date:"d/m/Y" }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="badge {% if sale.Estado.simbolo == 'CONFIRMADO' %}bg-info{% elif sale.Estado.simbolo == 'CERRADO' %}bg-secondary{% else %}bg-primary{% endif %}">
+                                    {{ sale.Estado.nombre }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                {% widthratio sale.total_entregado|default:0 sale.total_pedido|default:1 100 as percentage %}
+                                {# Lógica para forzar 100% si el estado es finalizado #}
+                                {% if sale.Estado.simbolo == 'CERRADO' or sale.Estado.nombre == 'Completada' or sale.Estado.nombre == 'Pagada' %}
+                                    <div class="d-flex align-items-center" style="min-width: 160px;" title="100% Entregado (Finalizado)">
+                                        <div class="progress flex-grow-1" style="height: 10px; border-radius: 5px; background-color: #e9ecef;">
+                                            <div class="progress-bar bg-success progress-bar-striped" 
+                                                 role="progressbar" 
+                                                 style="width: 100%;" 
+                                                 aria-valuenow="100" 
+                                                 aria-valuemin="0" 
+                                                 aria-valuemax="100">
+                                            </div>
+                                        </div>
+                                        <span class="ms-2 text-success fw-bold" style="font-size: 0.75rem;">100%</span>
+                                    </div>
+                                {% else %}
+                                    <div class="d-flex align-items-center" style="min-width: 160px;" title="{{ percentage }}% Entregado">
+                                        <div class="progress flex-grow-1" style="height: 10px; border-radius: 5px; background-color: #e9ecef;">
+                                            <div class="progress-bar {% if percentage|add:0 >= 100 %}bg-success{% elif percentage|add:0 >= 50 %}bg-info{% elif percentage|add:0 > 0 %}bg-warning{% else %}bg-secondary{% endif %} progress-bar-striped progress-bar-animated" 
+                                                 role="progressbar" 
+                                                 style="width: {{ percentage }}%; transition: width 0.6s ease;" 
+                                                 aria-valuenow="{{ percentage }}" 
+                                                 aria-valuemin="0" 
+                                                 aria-valuemax="100">
+                                            </div>
+                                        </div>
+                                        <span class="ms-2 text-muted fw-bold" style="font-size: 0.75rem;">{{ percentage }}%</span>
+                                    </div>
+                                {% endif %}
+                                <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">
+                                    {{ sale.total_entregado|default:0 }} de {{ sale.total_pedido|default:0 }} uds.
+                                </small>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-center">
+                                <a href="#" class="btn btn-sm btn-info rounded-pill shadow-sm" title="Ver"><i class="bi bi-eye"></i></a>
+                                <a href="{% url 'sales:venta_edit' sale.pk %}" class="btn btn-sm btn-warning rounded-pill shadow-sm" title="Editar"><i class="bi bi-pencil"></i></a>
+                                <a href="{% url 'sales:generar_factura_pdf' sale.pk %}" class="btn btn-sm btn-danger rounded-pill shadow-sm" title="Facturar PDF" target="_blank"><i class="bi bi-file-earmark-pdf"></i></a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="px-6 py-4 text-center py-5">No se encontraron ventas con los criterios seleccionados.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Paginación" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Anterior</a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="page-item disabled">
+                        <span class="page-link">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Siguiente</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

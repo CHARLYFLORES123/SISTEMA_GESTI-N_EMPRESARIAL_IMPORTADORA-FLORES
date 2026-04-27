@@ -1,0 +1,183 @@
+{% extends 'major/base.html' %}
+
+{% block scripts %}
+<script>
+    function eliminar_proveedor(url) {
+        Swal.fire({
+            title: "¿Estás seguro?",
+            text: "Esta acción no se puede deshacer",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#d33",
+            cancelButtonColor: "#3085d6",
+            confirmButtonText: "Sí, eliminar",
+            cancelButtonText: "Cancelar"
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Creamos un formulario temporal para enviar un POST
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = url;
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = 'csrfmiddlewaretoken';
+                csrfInput.value = '{{ csrf_token }}';
+                form.appendChild(csrfInput);
+                document.body.appendChild(form);
+                form.submit();
+            }
+        });
+    }
+</script>
+{% endblock  %}
+
+{% load static %}
+{% block title %} Proveedores {% endblock %}
+
+{% block content %}
+    <section class="section">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title">
+                    Lista de Proveedores
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                   <form method="get" action="{% url 'suppliers:suppliers_list' %}" class="mb-4">
+                        <div class="row g-3 align-items-center">
+                            <div class="col-12 col-sm-6 col-md-2 col-lg-1">
+                                <input type="text" name="id_supplier" id="id_supplier" value="{{ request.GET.id_supplier }}" placeholder="ID..." class="form-control form-control-sm border-gray-300 rounded-pill shadow-sm">
+                            </div>
+                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                                <input type="text" name="nombre" id="nombre" value="{{ request.GET.nombre }}" placeholder="Nombre..." class="form-control form-control-sm border-gray-300 rounded-pill shadow-sm">
+                            </div>
+                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                                <select name="pais" id="pais" class="form-select form-select-sm border-gray-300 rounded-pill shadow-sm">
+                                    <option value="" {% if not request.GET.pais %}selected{% endif %}>País: Todos</option>
+                                    {% for p in paises %}
+                                        <option value="{{ p }}" {% if request.GET.pais == p %}selected{% endif %}>{{ p }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                                <select name="moneda" id="moneda" class="form-select form-select-sm border-gray-300 rounded-pill shadow-sm">
+                                    <option value="" {% if not request.GET.moneda %}selected{% endif %}>Moneda: Todas</option>
+                                    {% for m in monedas %}
+                                        <option value="{{ m }}" {% if request.GET.moneda == m %}selected{% endif %}>{{ m }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                                <select name="estado" id="estado" class="form-select form-select-sm border-gray-300 rounded-pill shadow-sm">
+                                    <option value="" {% if not request.GET.estado %}selected{% endif %}>Estado: Todos</option>
+                                    <option value="Active" {% if request.GET.estado == "Active" %}selected{% endif %}>Activo</option>
+                                    <option value="Inactive" {% if request.GET.estado == "Inactive" %}selected{% endif %}>Inactivo</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-lg-3 d-flex gap-2 flex-wrap align-items-center justify-content-lg-end">
+                                <button type="submit" class="btn btn-info btn-sm rounded-pill px-3 shadow-sm" title="Buscar"><i class="bi bi-search"></i></button>
+                                <a href="{% url 'suppliers:suppliers_list' %}" class="btn btn-secondary btn-sm rounded-pill px-3 shadow-sm" title="Limpiar Filtros"><i class="bi bi-arrow-clockwise"></i></a>
+                                <a href="?export=excel&id_supplier={{ request.GET.id_supplier }}&nombre={{ request.GET.nombre }}&pais={{ request.GET.pais }}&moneda={{ request.GET.moneda }}&estado={{ request.GET.estado }}" class="btn btn-success btn-sm rounded-pill px-3 shadow-sm" title="Exportar Excel"><i class="bi bi-file-earmark-spreadsheet"></i></a>
+                                <a href="{% url 'suppliers:supplier_bulk_create' %}" class="btn btn-warning btn-sm rounded-pill px-3 shadow-sm" title="Carga Masiva"><i class="bi bi-upload"></i></a>
+                                {% if permissions.suppliers >= 2 %}
+                                <a href="{% url 'suppliers:supplier_create' %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"><i class="bi bi-plus-lg"></i> Agregar</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                     </form>
+                    <table class="table table-hover table-striped" id="table1">
+                        <thead class="table">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">ID supplier</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Nombre</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">País</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Estado/Provincia</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Ciudad</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Teléfono</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Email</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Estado</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Usuario</th>
+                                {% if permissions.suppliers >= 2 %}
+                                <th scope="col" class="px-6 py-3 text-center text-xs font-medium uppercase tracking-wider">Acciones</th>
+                                {% endif %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for supplier in page_obj %}
+                                <tr class="align-middle">
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">{{ supplier.id_supplier }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">{{ supplier.nombre }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">{{ supplier.pais }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">{{ supplier.estado_provincia }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">{{ supplier.ciudad }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">{{ supplier.telefono }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">{{ supplier.email }}</td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="badge {% if supplier.estado == 'Active' %}bg-success{% else %}bg-danger{% endif %}">
+                                            {% if supplier.estado == 'Active' %}Activo{% else %}Inactivo{% endif %}
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm">{{ supplier.created_by.username }}</td>
+                                    {% if permissions.suppliers >= 2 %}
+                                    <td class="px-6 py-4 whitespace-nowrap text-center">
+                                        <a href="{% url 'suppliers:supplier_edit' supplier.pk %}" class="btn btn-sm btn-primary me-2"><i class="bi bi-pencil"></i>Editar</a>
+                                        <a href="#" onclick="eliminar_proveedor('{% url 'suppliers:supplier_delete' supplier.pk %}')" class="btn btn-sm btn-danger"><i class="bi bi-trash"></i>Eliminar</a>
+                                    </td>
+                                    {% endif %}
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="10" class="px-6 py-4 whitespace-nowrap text-sm text-center py-5"><strong>No existen proveedores</strong></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% if page_obj.has_other_pages %}
+                        <nav aria-label="Pagination" class="d-flex justify-content-center mt-5">
+                            <ul class="pagination">
+                                {% if page_obj.has_previous %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&id_supplier={{ request.GET.id_supplier }}&nombre={{ request.GET.nombre }}&pais={{ request.GET.pais }}&moneda={{ request.GET.moneda }}&estado={{ request.GET.estado }}">
+                                            <i class="bi bi-chevron-left"></i> Anterior
+                                        </a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link"><i class="bi bi-chevron-left"></i> Anterior</span>
+                                    </li>
+                                {% endif %}
+
+                                {% for i in page_obj.paginator.page_range %}
+                                    {% if page_obj.number == i %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ i }}</span>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page={{ i }}&id_supplier={{ request.GET.id_supplier }}&nombre={{ request.GET.nombre }}&pais={{ request.GET.pais }}&moneda={{ request.GET.moneda }}&estado={{ request.GET.estado }}">
+                                                {{ i }}
+                                            </a>
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+
+                                {% if page_obj.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.next_page_number }}&id_supplier={{ request.GET.id_supplier }}&nombre={{ request.GET.nombre }}&pais={{ request.GET.pais }}&moneda={{ request.GET.moneda }}&estado={{ request.GET.estado }}">
+                                            Siguiente <i class="bi bi-chevron-right"></i>
+                                        </a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">Siguiente <i class="bi bi-chevron-right"></i></span>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock content %}

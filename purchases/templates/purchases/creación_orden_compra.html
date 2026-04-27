@@ -1,0 +1,487 @@
+{% extends "major/base.html" %}
+{% load static %}
+{% block title %}
+{% if is_detail %}
+Detalles de la Orden de Compra {{ orden_compras.id_orden_compra }}
+{% else %}
+Crear Nueva Orden de Compra
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-11">
+            
+            <div class="d-flex align-items-center mb-4 border-bottom pb-3">
+                <div class="bg-primary text-white p-3 rounded-3 me-3 shadow">
+                    <i class="bi bi-cart4"></i>
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-3">
+                        <h2 class="fw-bold  mb-0">Módulo de Compras </h2>
+                        {% if is_detail %}
+                            {% if total_recibido >= total_pedido and total_pedido > 0 %}
+                                <span class="badge bg-success px-3 py-2 fs-6 shadow-sm">RECIBIDO</span>
+                            {% elif is_parcialmente_recibido or orden_compras.Estado.simbolo == 'RECIBIDO_PARCIALMENTE' %}
+                                <span class="badge bg-warning px-3 py-2 fs-6 shadow-sm">RECIBIDO PARCIALMENTE</span>
+                            {% else %}
+                                <span class="badge bg-primary px-3 py-2 fs-6 shadow-sm">{{ orden_compras.Estado.nombre|upper }}</span>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    <p class="text-muted mb-0">Generación de Orden de Compra Oficial</p>
+                </div>
+            </div>
+
+            <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
+                <div class="card-header bg-dark py-3 px-4">
+                    <h5 class="card-title text-white mb-0 fw-bold">
+                        <i class="fas fa-file-invoice me-2 text-primary"></i>
+                        {% if is_detail %}Detalles Orden: {{ orden_compras.id_orden_compra }}{% else %}Nueva Orden de Compra{% endif %}
+                    </h5>
+                </div>
+
+                <div class="card-body p-4 p-md-5 bg-white">
+                    <form id="purchase-order-form">
+                        {% csrf_token %}
+
+                        <div class="row g-4 mb-5">
+                            {% if not is_detail %}
+                            <div class="col-md-7">
+                                <label class="form-label fw-bold text-secondary uppercase-label">Seleccionar Proveedor</label>
+                                <div class="input-group shadow-sm">
+                                    <span class="input-group-text bg-white border-end-0"><i class="fas fa-search text-muted"></i></span>
+                                    <input type="text" id="supplier_search" class="form-control border-start-0 ps-0" placeholder="Ingrese el ID del proveedor...">
+                                    <button type="button" id="btn_search_supplier" class="btn btn-primary px-4 fw-bold">
+                                        BUSCAR
+                                    </button>
+                                </div>
+                            </div>
+                            {% endif %}
+                            <div class="{% if is_detail %}col-md-12{% else %}col-md-5{% endif %}">
+                                <label class="form-label fw-bold text-secondary uppercase-label">Fecha de Entrega Estimada</label>
+                                <div class="input-group shadow-sm">
+                                    <span class="input-group-text bg-white border-end-0"><i class="fas fa-calendar-alt text-muted"></i></span>
+                                    <input type="date" name="fecha_de_entrega_estimada" id="fecha_de_entrega_estimada" 
+                                        value="{{ orden_compras.fecha_de_entrega_estimada|date:'Y-m-d' }}"
+                                        {% if is_detail %}disabled{% endif %} required class="form-control border-start-0 ps-0">
+                                </div>
+                            </div>
+                        </div>
+
+                        <input type="hidden" name="supplier_id" id="supplier_id_input" value="{{ orden_compras.id_supplier.id_supplier }}">
+
+                        <div class="bg-light rounded-4 p-4 mb-5 border border-2 border-dashed">
+                            <h6 class="text-primary fw-bold mb-3"><i class="fas fa-id-card me-2"></i>Información del Proveedor Seleccionado</h6>
+                            <div class="row g-3">
+                                <div class="col-6 col-md-3">
+                                    <small class="d-block text-muted fw-bold text-uppercase">Nombre Legal</small>
+                                    <input type="text" id="name_display" value="{{ orden_compras.id_supplier.legal_nombre }}" readonly class="form-control-plaintext fw-bold text-dark p-0">
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <small class="d-block text-muted fw-bold text-uppercase">Dirección</small>
+                                    <input type="text" id="address_display" value="{{ orden_compras.id_supplier.direccion }}" readonly class="form-control-plaintext text-dark p-0">
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <small class="d-block text-muted fw-bold text-uppercase">Ciudad / País</small>
+                                    <input type="text" id="location_display" value="{{ orden_compras.id_supplier.ciudad }}{% if orden_compras.id_supplier.pais %}, {{ orden_compras.id_supplier.pais }}{% endif %}" readonly class="form-control-plaintext text-dark p-0">
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <small class="d-block text-muted fw-bold text-uppercase">Moneda de Pago</small>
+                                    <input type="text" id="currency_display" value="{{ orden_compras.id_supplier.moneda }}" readonly class="form-control-plaintext fw-bold text-success p-0">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="fw-bold text-dark mb-0"><i class="fas fa-list me-2"></i>Detalle de Artículos</h5>
+                                {% if not is_detail %}
+                                <button type="button" id="add-item-btn" class="btn btn-outline-success btn-sm fw-bold rounded-pill px-3 shadow-sm">
+                                    <i class="fas fa-plus me-1"></i> Agregar Material
+                                </button>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="table-responsive rounded-3 border">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="bg-dark text-white">
+                                        <tr>
+                                            <th class="text-center py-3" style="width: 50px;">#</th>
+                                            <th class="py-3" style="width: 180px;">ID Material</th>
+                                            <th class="py-3">Descripción</th>
+                                            <th class="py-3 text-center" style="width: 100px;">Cantidad</th>
+                                            <th class="py-3 text-center" style="width: 80px;">U.M.</th>
+                                            <th class="py-3" style="width: 150px;">Precio Unit.</th>
+                                            <th class="py-3 text-center" style="width: 50px;"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="line-items-container">
+                                        {% if is_detail %}
+                                            {% for line in lineas_orden %}
+                                            <tr id="row_{{ line.posicion }}">
+                                                <td class="text-center fw-bold line-number text-muted">{{ line.posicion }}</td>
+                                                <td>
+                                                    <input type="text" value="{{ line.id_material.id_material }}" class="form-control form-control-sm border-0 bg-transparent fw-bold" readonly>
+                                                </td>
+                                                <td>
+                                                    <input type="text" value="{{ line.id_material.descripcion }}" readonly class="form-control form-control-sm border-0 bg-transparent text-muted italic shadow-none">
+                                                </td>
+                                                <td>
+                                                    <input type="number" id="qty_{{ line.posicion }}" value="{{ line.cantidad }}" class="form-control form-control-sm text-center border-0 bg-transparent" readonly>
+                                                </td>
+                                                <td>
+                                                    <input type="text" value="{{ line.unidad_material.simbolo }}" readonly class="form-control form-control-sm border-0 bg-transparent text-center shadow-none fw-bold">
+                                                </td>
+                                                <td>
+                                                    <input type="number" id="precio_{{ line.posicion }}" value="{{ line.precio }}" class="form-control form-control-sm border-0 bg-transparent fw-bold" readonly>
+                                                </td>
+                                                <td></td>
+                                            </tr>
+                                            {% endfor %}
+                                        {% endif %}
+                                    </tbody>
+                                    <tfoot>
+                                        <tr class="bg-light">
+                                            <td colspan="5" class="text-end fw-bold py-3 text-secondary">TOTAL ESTIMADO:</td>
+                                            <td class="py-3">
+                                                <div class="d-flex align-items-center">
+                                                    <span class="fw-bold me-1 text-primary">$</span>
+                                                    <span id="total-amount" class="fw-bold text-primary fs-5">0.00</span>
+                                                </div>
+                                            </td>
+                                            <td></td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-5 pt-4 border-top">
+                            <a href="{% url 'purchases:orden_compras_list' %}" class="btn btn-light text-secondary fw-bold px-4">
+                                <i class="fas fa-arrow-left me-2"></i>{% if is_detail %}Volver{% else %}Cancelar{% endif %}
+                            </a>
+
+                            <div class="d-flex gap-2">
+                                {% if is_detail %}
+                                <a href="{% url 'purchases:creación_de_recibo_de_mercancías' orden_compras.pk %}" class="btn btn-success px-4 py-2 fw-bold shadow">
+                                    <i class="fas fa-truck-loading me-2"></i>RECIBIR MERCANCÍA
+                                </a>
+                                {% if total_recibido > 0 and orden_compras.Estado.simbolo != 'FACTURADO' and orden_compras.Estado.simbolo != 'CERRADO' %}
+                                <a href="{% url 'purchases:creación_de_factura_de_compra' orden_compras.pk %}" class="btn btn-primary px-4 py-2 fw-bold shadow">
+                                    <i class="fas fa-file-invoice-dollar me-2"></i>FACTURAR
+                                </a>
+                                {% endif %}
+                                {% endif %}
+
+                                {% if not is_detail %}
+                                <button type="submit" id="submit-btn" class="btn btn-primary px-5 py-2 fw-bold shadow">
+                                    <i class="fas fa-check-circle me-2"></i>CREAR ORDEN DE COMPRA
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --bs-primary: #233b6e; /* Color azul oscuro profesional */
+        --bs-primary-rgb: 35, 59, 110;
+    }
+
+    body { background-color: #f8f9fa; }
+
+    .uppercase-label {
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+        color: #6c757d;
+    }
+
+    .form-control, .form-select {
+        padding: 0.6rem 0.8rem;
+        border-radius: 8px;
+    }
+
+    .form-control:focus {
+        border-color: var(--bs-primary);
+        box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.1);
+    }
+
+    .btn-primary {
+        background-color: var(--bs-primary);
+        border-color: var(--bs-primary);
+    }
+
+    .btn-primary:hover {
+        background-color: #1a2c53;
+        border-color: #1a2c53;
+    }
+
+    .table thead th {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-weight: 600;
+        border: none;
+    }
+
+    .line-number {
+        font-family: 'Monaco', monospace;
+        color: var(--bs-primary);
+    }
+    .uppercase {
+        text-transform: uppercase;
+    }
+
+    #total-amount {
+        min-width: 80px;
+        display: inline-block;
+    }
+</style>
+{% endblock content %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('line-items-container');
+    const addBtn = document.getElementById('add-item-btn');
+    const searchInput = document.getElementById('supplier_search');
+    const submitBtn = document.getElementById('submit-btn');
+    const form = document.getElementById('purchase-order-form');
+    let lineCount = 0;
+
+    const isDetail = {{ is_detail|yesno:"true,false" }};
+
+    const API_URLS = {
+        supplier: "{% url 'purchases:api_supplier_details' '0' %}".replace('0/', ''),
+        material: "{% url 'purchases:api_material_details' '0' %}".replace('0/', ''),
+        create: "{% url 'purchases:crear_orden_compra' %}"
+    };
+
+    async function loadSupplier(id) {
+        if (!id) return;
+        const btnSearch = document.getElementById('btn_search_supplier');
+        const originalContent = btnSearch.innerHTML;
+        
+        btnSearch.disabled = true;
+        btnSearch.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        try {
+            const response = await fetch(`${API_URLS.supplier}${id}/`);
+            if (!response.ok) throw new Error('Proveedor no encontrado');
+            const data = await response.json();
+            document.getElementById('supplier_id_input').value = data.id_supplier;
+            document.getElementById('name_display').value = data.legal_nombre;
+            document.getElementById('address_display').value = data.direccion;
+            document.getElementById('location_display').value = `${data.ciudad}, ${data.pais}`;
+            document.getElementById('currency_display').value = data.moneda;
+        } catch (error) {
+            Swal.fire({ title: "Error", text: error.message, icon: "error", confirmButtonColor: "#233b6e" });
+            resetSupplierFields();
+        } finally {
+            btnSearch.disabled = false;
+            btnSearch.innerHTML = originalContent;
+        }
+    }
+
+    function resetSupplierFields() {
+        document.getElementById('supplier_id_input').value = '';
+        ['name_display', 'address_display', 'location_display', 'currency_display'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+    }
+
+    async function loadMaterial(id, rowId) {
+        const input = document.getElementById(`material_id_${rowId}`);
+        const cleanId = id.trim().toUpperCase();
+        if (!cleanId) return;
+
+        const existingInputs = Array.from(document.querySelectorAll('input[id^="material_id_"]'));
+        const isDuplicate = existingInputs.some(inp => inp !== input && inp.value.trim().toUpperCase() === cleanId);
+        
+        if (isDuplicate) {
+            Swal.fire({ title: "Atención", text: "Este material ya ha sido agregado a la orden.", icon: "warning", confirmButtonColor: "#233b6e" });
+            input.value = '';
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_URLS.material}${cleanId}/`);
+            if (!response.ok) throw new Error('No encontrado');
+            const data = await response.json();
+            input.value = data.id_material || cleanId;
+            document.getElementById(`descripcion_${rowId}`).value = data.descripcion;
+            document.getElementById(`unidad_${rowId}`).value = data.unidad;
+        } catch (error) {
+            document.getElementById(`descripcion_${rowId}`).value = '';
+            document.getElementById(`unidad_${rowId}`).value = '';
+        }
+    }
+
+    function addLine() {
+        lineCount++;
+        const row = document.createElement('tr');
+        row.id = `row_${lineCount}`;
+        row.innerHTML = `
+            <td class="text-center fw-bold line-number text-muted">${lineCount}</td>
+            <td class="position-relative">
+                <input type="text" id="material_id_${lineCount}" class="form-control form-control-sm shadow-sm fw-bold uppercase" placeholder="ID..." required>
+            </td>
+            <td>
+                <input type="text" id="descripcion_${lineCount}" readonly class="form-control form-control-sm border-0 bg-transparent text-muted italic shadow-none">
+            </td>
+            <td>
+                <input type="number" id="qty_${lineCount}" step="1" min="1" class="form-control form-control-sm text-center shadow-sm" required>
+            </td>
+            <td>
+                <input type="text" id="unidad_${lineCount}" readonly class="form-control form-control-sm border-0 bg-transparent text-center shadow-none fw-bold">
+            </td>
+            <td>
+                <div class="input-group input-group-sm shadow-sm">
+                    <span class="input-group-text bg-light">$</span>
+                    <input type="number" id="precio_${lineCount}" step="0.01" min="0" class="form-control fw-bold" required>
+                </div>
+            </td>
+            <td class="text-center">
+                <button type="button" class="btn btn-link text-danger p-0 remove-item-btn">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </td>
+        `;
+        container.appendChild(row);
+        updateLineNumbers();
+
+        const matInput = document.getElementById(`material_id_${lineCount}`);
+        const qtyInput = document.getElementById(`qty_${lineCount}`);
+        const priceInput = document.getElementById(`precio_${lineCount}`);
+        const currentRowId = lineCount;
+
+        matInput.addEventListener('change', e => loadMaterial(e.target.value, currentRowId));
+        qtyInput.addEventListener('input', calculateTotals);
+        priceInput.addEventListener('input', calculateTotals);
+        
+        row.querySelector('.remove-item-btn').addEventListener('click', () => {
+            row.remove();
+            updateLineNumbers();
+            calculateTotals();
+        });
+    }
+
+    function calculateTotals() {
+        let total = 0;
+        container.querySelectorAll('tr').forEach(row => {
+            const id = row.id.split('_')[1];
+            const qty = parseFloat(document.getElementById(`qty_${id}`).value) || 0;
+            const price = parseFloat(document.getElementById(`precio_${id}`).value) || 0;
+            total += (qty * price);
+        });
+        document.getElementById('total-amount').textContent = total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function updateLineNumbers() {
+        container.querySelectorAll('tr').forEach((row, index) => {
+            row.querySelector('.line-number').textContent = index + 1;
+        });
+    }
+
+    if (!isDetail) {
+        addBtn.addEventListener('click', addLine);
+        addLine(); // Primera fila por defecto
+    }
+
+    if (isDetail) {
+        calculateTotals();
+    }
+
+    document.getElementById('btn_search_supplier').addEventListener('click', () => loadSupplier(searchInput.value.trim()));
+    searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); loadSupplier(searchInput.value.trim()); } });
+
+    if (!isDetail) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const supplierId = document.getElementById('supplier_id_input').value;
+            if (!supplierId) { 
+                Swal.fire({ title: "Faltan datos", text: "Debe buscar y seleccionar un proveedor válido.", icon: "info", confirmButtonColor: "#233b6e" });
+                return; 
+            }
+
+            const deliveryDate = document.getElementById('fecha_de_entrega_estimada').value;
+            if (!deliveryDate) {
+                Swal.fire({ title: "Faltan datos", text: "La fecha de entrega estimada es obligatoria.", icon: "info", confirmButtonColor: "#233b6e" });
+                return;
+            }
+
+            const lines = [];
+            container.querySelectorAll('tr').forEach((row, index) => {
+                const id = row.id.split('_')[1];
+                const matInput = document.getElementById(`material_id_${id}`);
+                if (matInput && matInput.value) {
+                    lines.push({
+                        position: index + 1,
+                        id_material: matInput.value.trim().toUpperCase(),
+                        unidad_material: document.getElementById(`unidad_${id}`).value,
+                        quantity: parseFloat(document.getElementById(`qty_${id}`).value) || 0,
+                        price: parseFloat(document.getElementById(`precio_${id}`).value) || 0
+                    });
+                }
+            });
+
+            if (lines.length === 0) { 
+                Swal.fire({ title: "Orden vacía", text: "Agregue al menos un material válido.", icon: "warning", confirmButtonColor: "#233b6e" });
+                return; 
+            }
+
+            // Confirmación con SweetAlert2
+            const confirmAction = await Swal.fire({
+                title: '¿Confirmar Orden?',
+                text: "Se generará el registro oficial en el sistema.",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#233b6e',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Sí, crear orden',
+                cancelButtonText: 'Revisar'
+            });
+
+            if (!confirmAction.isConfirmed) return;
+
+            const payload = { id_supplier: supplierId, fecha_de_entrega_estimada: deliveryDate, lineas: lines };
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>PROCESANDO...';
+
+            try {
+                const response = await fetch(API_URLS.create, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                if (response.ok) { 
+                    await Swal.fire({
+                        title: "Operación Exitosa",
+                        text: "La orden de compra ha sido generada correctamente.",
+                        icon: "success",
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    window.location.href = result.redirect_url; 
+                } else { throw new Error(result.error); }
+            } catch (error) {
+                Swal.fire({ title: "Error al crear", text: error.message, icon: "error", confirmButtonColor: "#233b6e" });
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-check-circle me-2"></i>CREAR ORDEN DE COMPRA';
+            }
+        });
+    }
+});
+</script>
+{% endblock extra_js %}

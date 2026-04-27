@@ -1,0 +1,365 @@
+{% extends 'major/base.html' %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+        <div
+          class="page-heading d-flex justify-content-between align-items-center"
+        >
+          <h3 class="mb-0">DATOS ESTADÍSTICOS</h3>
+
+          <div class="dropdown">
+            <a
+              href="#"
+              id="topbarUserDropdown"
+              class="user-dropdown d-flex align-items-center dropend dropdown-toggle"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+            >
+              <div class="avatar avatar-md2">
+                <img
+                  src="{% static 'assets/compiled/png/foto.png' %}"
+                  alt="Avatar"
+                />
+              </div>
+
+              <div class="text">
+                <h6 class="user-dropdown-name">
+                  {{user.first_name|default:user.username}}
+                </h6>
+                <p class="user-dropdown-status text-sm text-muted">
+                  <strong> {{ roles|join:", "}}</strong>
+                </p>
+              </div>
+            </a>
+            <ul
+              class="dropdown-menu dropdown-menu-end shadow-lg"
+              aria-labelledby="topbarUserDropdown"
+            >
+              <li>
+                <a class="dropdown-item" href="#perfil"
+                  ><i class="bi bi-person"></i> Perfil</a
+                >
+              </li>
+              <li>
+                <a class="dropdown-item" href="#"
+                  ><i class="bi bi-gear"></i> Configuración</a
+                >
+              </li>
+              <li>
+                <a class="dropdown-item" href="{%url 'logout' %}"
+                  ><i class="bi bi-x"></i> Salir</a
+                >
+              </li>
+            </ul>
+          </div>
+        </div>
+
+
+        <div class="page-content">
+          <section class="row">
+            <div class="col-12 col-lg-9">
+              <div class="row">
+                {% if permissions.materials > 0 %}
+                <div class="col-6 col-lg-3 col-md-6">
+                  <div class="card">
+                    <div class="card-body px-4 py-4-5">
+                      <div class="row">
+                        <div class="col-md-4 col-lg-12 col-xl-12 col-xxl-5 d-flex justify-content-start">
+                          <div class="stats-icon purple mb-2">
+                            <i class="bi bi-box-seam"></i>
+                          </div>
+                        </div>
+                        <div class="col-md-8 col-lg-12 col-xl-12 col-xxl-7">
+                          <h6 class="text-muted font-semibold">Materiales</h6>
+                          <h6 class="font-extrabold mb-0">{{ counts.materials|default:0 }}</h6>
+                          <a href="{% url 'materials:materials_list' %}" class="stretched-link"></a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+
+                {% if permissions.customers > 0 %}
+                <div class="col-6 col-lg-3 col-md-6">
+                  <div class="card">
+                    <div class="card-body px-4 py-4-5">
+                      <div class="row">
+                        <div class="col-md-4 col-lg-12 col-xl-12 col-xxl-5 d-flex justify-content-start">
+                          <div class="stats-icon blue mb-2">
+                            <i class="bi bi-people"></i>
+                          </div>
+                        </div>
+                        <div class="col-md-8 col-lg-12 col-xl-12 col-xxl-7">
+                          <h6 class="text-muted font-semibold">Clientes</h6>
+                          <h6 class="font-extrabold mb-0">{{ counts.customers|default:0 }}</h6>
+                          <a href="{% url 'customers:customers_list' %}" class="stretched-link"></a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+
+                {% if permissions.suppliers > 0 %}
+                <div class="col-6 col-lg-3 col-md-6">
+                  <div class="card">
+                    <div class="card-body px-4 py-4-5">
+                      <div class="row">
+                        <div class="col-md-4 col-lg-12 col-xl-12 col-xxl-5 d-flex justify-content-start">
+                          <div class="stats-icon green mb-2">
+                            <i class="bi bi-truck"></i>
+                          </div>
+                        </div>
+                        <div class="col-md-8 col-lg-12 col-xl-12 col-xxl-7">
+                          <h6 class="text-muted font-semibold">Proveedores</h6>
+                          <h6 class="font-extrabold mb-0">{{ counts.suppliers|default:0 }}</h6>
+                          <a href="{% url 'suppliers:suppliers_list' %}" class="stretched-link"></a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+
+                {% if permissions.purchases > 0 %}
+                <div class="col-6 col-lg-3 col-md-6">
+                  <div class="card">
+                    <div class="card-body px-4 py-4-5">
+                      <div class="row">
+                        <div class="col-md-4 col-lg-12 col-xl-12 col-xxl-5 d-flex justify-content-start">
+                          <div class="stats-icon red mb-2">
+                            <i class="bi bi-cart-check"></i>
+                          </div>
+                        </div>
+                        <div class="col-md-8 col-lg-12 col-xl-12 col-xxl-7">
+                          <h6 class="text-muted font-semibold">Compras</h6>
+                          <h6 class="font-extrabold mb-0">{{ counts.purchases|default:0 }}</h6>
+                          <a href="{% url 'purchases:orden_compras_list' %}" class="stretched-link"></a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+
+                {% if permissions.sales > 0 %}
+                <div class="col-6 col-lg-3 col-md-6">
+                  <div class="card">
+                    <div class="card-body px-4 py-4-5">
+                      <div class="row">
+                        <div class="col-md-4 col-lg-12 col-xl-12 col-xxl-5 d-flex justify-content-start">
+                          <div class="stats-icon orange mb-2">
+                            <i class="bi bi-graph-up-arrow"></i>
+                          </div>
+                        </div>
+                        <div class="col-md-8 col-lg-12 col-xl-12 col-xxl-7">
+                          <h6 class="text-muted font-semibold">Ventas</h6>
+                          <h6 class="font-extrabold mb-0">{{ counts.sales|default:0 }}</h6>
+                          <a href="{% url 'sales:ventas_list' %}" class="stretched-link"></a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+                
+                {% if permissions.inventory > 0 %}
+                <div class="col-6 col-lg-3 col-md-6">
+                  <div class="card">
+                    <div class="card-body px-4 py-4-5">
+                      <div class="row">
+                        <div class="col-md-4 col-lg-12 col-xl-12 col-xxl-5 d-flex justify-content-start">
+                          <div class="stats-icon cyan mb-2">
+                            <i class="bi bi-archive"></i>
+                          </div>
+                        </div>
+                        <div class="col-md-8 col-lg-12 col-xl-12 col-xxl-7">
+                          <h6 class="text-muted font-semibold">Inventario</h6>
+                          <h6 class="font-extrabold mb-0">{{ counts.inventory|default:0 }}</h6>
+                          <a href="{% url 'inventory:movimiento_inventario_list' %}" class="stretched-link"></a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+                {% if permissions.accounting > 0 %}
+                <div class="col-6 col-lg-3 col-md-6">
+                  <div class="card">
+                    <div class="card-body px-4 py-4-5">
+                      <div class="row">
+                        <div class="col-md-4 col-lg-12 col-xl-12 col-xxl-5 d-flex justify-content-start">
+                          <div class="stats-icon indigo mb-2">
+                            <i class="bi bi-calculator"></i>
+                          </div>
+                        </div>
+                        <div class="col-md-8 col-lg-12 col-xl-12 col-xxl-7">
+                          <h6 class="text-muted font-semibold">Contabilidad</h6>
+                          <h6 class="font-extrabold mb-0">{{ counts.accounting|default:0 }}</h6>
+                          <a href="{% url 'accounting:accounting_list' %}" class="stretched-link"></a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+
+                {% if permissions.reporting > 0 %}
+                <div class="col-6 col-lg-3 col-md-6">
+                  <div class="card">
+                    <div class="card-body px-4 py-4-5">
+                      <div class="row">
+                        <div class="col-md-4 col-lg-12 col-xl-12 col-xxl-5 d-flex justify-content-start">
+                          <div class="stats-icon red mb-2">
+                            <i class="bi bi-file-earmark-bar-graph"></i>
+                          </div>
+                        </div>
+                        <div class="col-md-8 col-lg-12 col-xl-12 col-xxl-7">
+                          <h6 class="text-muted font-semibold">Reportes</h6>
+                          <p class="text-gray-500 text-sm mt-1 mb-0">
+                            {%if permissions.reporting == 1%} {%else %}Ver Reportes{% endif %}
+                          </p>
+                          <a href="{% url 'reporting:reports_dashboard' %}" class="stretched-link"></a>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+
+                {% if permissions.materials == 0 and permissions.customers == 0 and permissions.suppliers == 0 and permissions.purchases == 0 and permissions.sales == 0 and permissions.inventory == 0 and permissions.accounting == 0 and permissions.reporting == 0 %}
+                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-md mt-8">
+                <h4 class="font-bold">No tienes permisos asignados</h4>
+                </div>
+                {% endif %}
+              </div>
+              <div class="row">
+                <div class="col-12">
+                  <div class="card shadow-sm">
+                    <div class="card-header d-flex justify-content-between">
+                      <h4>Flujo de Operaciones (Mensual)</h4>
+                      <span class="badge bg-light-primary text-primary">Últimos 6 meses</span>
+                    </div>
+                    <div class="card-body">
+                      <p class="text-muted text-sm mb-4">Comparativa de cantidad de órdenes procesadas en Ventas y Compras.</p>
+                      <div id="chart-profile-visit" class="w-100"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-3">
+              
+              <div class="card">
+                <div class="card-header">
+                  <h4>Top Materiales Vendidos</h4>
+                </div>
+                <div class="card-content pb-4">
+                  {% for item in top_materials %}
+                  <div class="recent-message d-flex px-4 py-2 align-items-center">
+                    <div class="avatar avatar-md">
+                      <div class="stats-icon purple d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                        <i class="bi bi-box-seam" style="font-size: 1.1rem;"></i>
+                      </div>
+                    </div>
+                    <div class="name ms-3">
+                      <h6 class="mb-0 text-truncate" style="max-width: 150px;">{{ item.id_material__nombre }}</h6>
+                      <h6 class="text-muted mb-0">
+                        <small class="badge bg-light-primary text-primary" style="font-size: 0.7rem;">{{ item.total_qty|floatformat:0 }} {{ item.id_material__unidad__simbolo }}</small>
+                      </h6>
+                    </div>
+                  </div>
+                  {% empty %}
+                  <div class="px-4 py-5 text-center">
+                    <p class="text-muted small">No hay datos de ventas registrados para mostrar el ranking.</p>
+                  </div>
+                  {% endfor %}
+
+                  <div class="px-4">
+                    <a href="{% url 'sales:ventas_list' %}" class="btn btn-block btn-sm btn-outline-primary font-bold mt-3">
+                      Ir al Módulo de Ventas
+                    </a>
+                  </div>
+                </div>
+              </div>
+              <div class="card shadow-sm">
+                <div class="card-header pb-0">
+                  <h4>Distribución de Datos</h4>
+                </div>
+                <div class="card-body py-3 d-flex align-items-center justify-content-center" style="min-height: 250px;">
+                  <div id="chart-visitors-profile" class="w-100"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+{% endblock content %}
+
+{% block scripts %}
+    <!-- Need: Apexcharts -->
+    <script src="{% static 'assets/extensions/apexcharts/apexcharts.min.js' %}"></script>
+    <script>
+        // Configuración del Gráfico de Líneas (Ventas vs Compras)
+        var optionsProfileVisit = {
+            annotations: { position: 'back' },
+            dataLabels: { enabled: false },
+            chart: {
+                type: 'bar',
+                height: 350,
+                width: '100%',
+                toolbar: { show: false }
+            },
+            colors: ['#435ebe', '#feb019'],
+            series: [
+                { name: 'Ventas', data: {{ chart_sales|safe }} },
+                { name: 'Compras', data: {{ chart_purchases|safe }} }
+            ],
+            plotOptions: {
+                bar: { borderRadius: 4, columnWidth: '55%' }
+            },
+            xaxis: {
+                categories: {{ chart_months|safe }},
+            },
+        }
+
+        // Configuración del Gráfico de Torta (Composición del Maestro)
+        var optionsVisitorsProfile = {
+            series: [{{ counts.materials }}, {{ counts.customers }}, {{ counts.suppliers }}],
+            labels: ['Materiales', 'Clientes', 'Proveedores'],
+            chart: {
+                type: 'donut',
+                width: '100%',
+                height: 300
+            },
+            colors: ['#9694ff', '#57caeb', '#5ddab4'],
+            legend: { position: 'bottom' },
+            plotOptions: {
+                pie: {
+                    donut: {
+                        size: '65%',
+                        labels: {
+                            show: true,
+                            total: {
+                                show: true,
+                                label: 'Total',
+                                formatter: function (w) {
+                                    return w.globals.seriesTotals.reduce((a, b) => a + b, 0)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        var chartProfileVisit = new ApexCharts(document.querySelector("#chart-profile-visit"), optionsProfileVisit);
+        var chartVisitorsProfile = new ApexCharts(document.querySelector("#chart-visitors-profile"), optionsVisitorsProfile);
+        
+        chartProfileVisit.render();
+        chartVisitorsProfile.render();
+    </script>
+{% endblock %}

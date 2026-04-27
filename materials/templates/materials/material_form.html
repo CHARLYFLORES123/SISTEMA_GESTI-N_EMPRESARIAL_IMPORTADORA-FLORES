@@ -1,0 +1,284 @@
+{% extends 'major/base.html' %} {% load static %} {% block title %}{% if is_edit %}Editar{% else %}Crear{% endif %} Material{% endblock %} {% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-12">
+    <div class="card shadow-lg">
+      <div class="card-header bg-primary text-white">
+        <h4 class="card-title text-center mb-0">
+          <i class="bi bi-pencil-square me-2"></i>{% if is_edit %}Editar{% else %}Nuevo{% endif %} Material
+        </h4>
+      </div>
+      <div class="card-body p-5">
+        <form method="post" id="materialForm" novalidate>
+          {% csrf_token %}
+          <div class="mb-4">
+            <label for="{{form.id_material.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-barcode me-2 text-primary"></i>ID Material <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.id_material.html_name}}"
+              value="{{ form.id_material.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ingrese el ID del material"
+              id="{{form.id_material.id_for_label}}"
+              required
+            />
+            {% if form.id_material.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.id_material.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="invalid-feedback mt-2">
+              El ID del material es requerido.
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="{{form.nombre.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-pencil-square me-2 text-primary"></i>Nombre <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.nombre.html_name}}"
+              value="{{ form.nombre.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ingrese el nombre del material"
+              id="{{form.nombre.id_for_label}}"
+              required
+            />
+            {% if form.nombre.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.nombre.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+            <div class="invalid-feedback mt-2">
+              El nombre del material es requerido.
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="{{form.descripcion.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-file-earmark-text me-2 text-primary"></i>Descripción <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.descripcion.html_name}}"
+              value="{{ form.descripcion.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ingrese la descripción del material"
+              id="{{form.descripcion.id_for_label}}"
+              required
+            />
+            {% if form.descripcion.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.descripcion.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+            <div class="invalid-feedback mt-2">
+              La descripción del material es requerida.
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="{{form.unidad.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-rulers me-2 text-primary"></i>Unidad <span class="text-danger">*</span>
+            </label>
+            <select
+              name="{{form.unidad.html_name}}"
+              class="form-select form-select-lg"
+              id="{{form.unidad.id_for_label}}"
+              required
+            >
+              <option value="" {% if not form.unidad.value %}selected{% endif %} disabled hidden>-- Seleccione una unidad --</option>
+              {% for choice in form.unidad %}
+                {% if choice.data.value %}
+                  <option value="{{ choice.data.value }}" {% if choice.data.selected %}selected{% endif %}>{{ choice.data.label }}</option>
+                {% endif %}
+              {% endfor %}
+            </select>
+            {% if form.unidad.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.unidad.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+            <div class="invalid-feedback mt-2">
+              La unidad es requerida.
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="{{form.tipo_material.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-box-seam me-2 text-primary"></i>Tipo Material <span class="text-danger">*</span>
+            </label>
+            <select
+              name="{{form.tipo_material.html_name}}"
+              class="form-select form-select-lg"
+              id="{{form.tipo_material.id_for_label}}"
+              required
+            >
+              <option value="" {% if not form.tipo_material.value %}selected{% endif %} disabled hidden>-- Seleccione un tipo --</option>
+              {% for choice in form.tipo_material %}
+                {% if choice.data.value %}
+                  <option value="{{ choice.data.value }}" {% if choice.data.selected %}selected{% endif %}>{{ choice.data.label }}</option>
+                {% endif %}
+              {% endfor %}
+            </select>
+            {% if form.tipo_material.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.tipo_material.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+            <div class="invalid-feedback mt-2">
+              El tipo de material es requerido.
+            </div>
+          </div>
+
+          <div class="mb-5">
+            <label for="{{form.estado.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-toggle2-on me-2 text-primary"></i>Estado <span class="text-danger">*</span>
+            </label>
+            <select
+              name="{{form.estado.html_name}}"
+              class="form-select form-select-lg"
+              id="{{form.estado.id_for_label}}"
+              required
+            >
+              <option value="" {% if not form.estado.value %}selected{% endif %} disabled hidden>-- Seleccione un estado --</option>
+              {% for choice in form.estado %}
+                {% if choice.data.value %}
+                  <option value="{{ choice.data.value }}" {% if choice.data.selected %}selected{% endif %}>
+                    {% if choice.data.value == 'Active' %}Activo
+                    {% elif choice.data.value == 'Inactive' %}Inactivo
+                    {% else %}{{ choice.data.label }}{% endif %}
+                  </option>
+                {% endif %}
+              {% endfor %}
+            </select>
+            {% if form.estado.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.estado.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+            <div class="invalid-feedback mt-2">
+              El estado es requerido.
+            </div>
+          </div>
+
+          <div class="d-flex gap-3 justify-content-end">
+            <button type="button" class="btn btn-lg btn-secondary" onclick="history.back()">
+              <i class="bi bi-x-circle me-2"></i>Cancelar
+            </button>
+            <button type="submit" class="btn btn-lg btn-primary">
+              <i class="bi bi-check-circle me-2"></i>{% if is_edit %}Actualizar{% else %}Crear{% endif %} Material
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('materialForm');
+
+    // Función para validar campo
+    function validateField(field) {
+      if (field.value.trim() === '') {
+        field.classList.add('is-invalid');
+        field.classList.remove('is-valid');
+      } else {
+        field.classList.remove('is-invalid');
+        field.classList.add('is-valid');
+      }
+    }
+
+    // Validar campos al cargar la página (útil para edición)
+    form.querySelectorAll('input, select').forEach(field => {
+      validateField(field);
+    });
+
+    // Validación en tiempo real
+    form.querySelectorAll('input, select').forEach(field => {
+      field.addEventListener('change', function() {
+        validateField(this);
+      });
+
+      field.addEventListener('input', function() {
+        validateField(this);
+      });
+    });
+
+    // Validación al enviar
+    form.addEventListener('submit', function(e) {
+      let isValid = true;
+
+      form.querySelectorAll('input, select').forEach(field => {
+        validateField(field);
+        if (field.value.trim() === '') {
+          isValid = false;
+        }
+      });
+
+      if (!isValid) {
+        e.preventDefault();
+        alert('Por favor, complete todos los campos requeridos');
+      }
+    });
+  });
+</script>
+
+<style>
+  .form-control.is-invalid,
+  .form-select.is-invalid {
+    border-color: #dc3545;
+    background-image: none;
+  }
+
+  .form-control.is-valid,
+  .form-select.is-valid {
+    border-color: #198754;
+  }
+
+  .invalid-feedback {
+    color: #dc3545;
+    font-size: 0.875rem;
+    display: none !important;
+  }
+
+  .form-control.is-invalid ~ .invalid-feedback,
+  .form-select.is-invalid ~ .invalid-feedback {
+    display: block !important;
+  }
+
+  .form-control:focus,
+  .form-select:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+  }
+
+  .text-danger {
+    color: #dc3545;
+  }
+</style>
+
+{% endblock content %}

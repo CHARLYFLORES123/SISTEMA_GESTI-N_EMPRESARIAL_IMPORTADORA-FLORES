@@ -1,0 +1,166 @@
+{% extends 'major/base.html' %}
+
+{% block scripts %}
+<script>
+    function eliminar_orden(url) {
+        Swal.fire({
+            title: "¿Estás seguro?",
+            text: "Esta acción anulará la orden de compra seleccionada.",
+            icon: "warning",
+            showCancelButton: true,
+            confirmButtonColor: "#d33",
+            cancelButtonColor: "#3085d6",
+            confirmButtonText: "Sí, anular",
+            cancelButtonText: "Cancelar"
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = url;
+                const csrfInput = document.createElement('input');
+                csrfInput.type = 'hidden';
+                csrfInput.name = 'csrfmiddlewaretoken';
+                csrfInput.value = '{{ csrf_token }}';
+                form.appendChild(csrfInput);
+                document.body.appendChild(form);
+                form.submit();
+            }
+        });
+    }
+</script>
+{% endblock  %}
+
+{% load static %}
+{% block title %} Lista de Órdenes de Compra {% endblock %}
+
+{% block content %}
+    <section class="section">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title">
+                    Lista de Órdenes de Compra
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                   <form method="get" action="{% url 'purchases:orden_compras_list' %}" class="mb-4">
+                        <div class="row g-3 align-items-center">
+                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                                <input type="text" name="id_orden_compra" id="id_orden_compra" value="{{ request.GET.id_orden_compra|default:'' }}" placeholder="ID Orden..." class="form-control form-control-sm border-gray-300 rounded-pill shadow-sm">
+                            </div>
+                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                                <input type="text" name="id_supplier__id_supplier" id="id_supplier__id_supplier" value="{{ request.GET.id_supplier__id_supplier|default:'' }}" placeholder="ID Proveedor..." class="form-control form-control-sm border-gray-300 rounded-pill shadow-sm">
+                            </div>
+                            <div class="col-12 col-sm-6 col-md-3 col-lg-2">
+                                <select name="estado" id="estado" class="form-select form-select-sm border-gray-300 rounded-pill shadow-sm">
+                                    <option value="" {% if not request.GET.estado %}selected{% endif %}>Estado: Todos</option>
+                                    {% for est in estados_pedido %}
+                                        <option value="{{ est.id }}" {% if request.GET.estado == est.id|stringformat:"i" %}selected{% endif %}>{{ est.nombre }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="col-12 col-lg-6 d-flex gap-2 flex-wrap align-items-center justify-content-lg-end">
+                                <button type="submit" class="btn btn-info btn-sm rounded-pill px-3 shadow-sm" title="Buscar"><i class="bi bi-search"></i></button>
+                                <a href="{% url 'purchases:orden_compras_list' %}" class="btn btn-secondary btn-sm rounded-pill px-3 shadow-sm" title="Limpiar Filtros"><i class="bi bi-arrow-clockwise"></i></a>
+                                <a href="?export=excel&id_orden_compra={{ request.GET.id_orden_compra|default:'' }}&id_supplier__id_supplier={{ request.GET.id_supplier__id_supplier|default:'' }}&estado={{ request.GET.estado|default:'' }}" class="btn btn-success btn-sm rounded-pill px-3 shadow-sm" title="Exportar Excel"><i class="bi bi-file-earmark-spreadsheet"></i></a>
+                                {% if permissions.purchases >= 2 %}
+                                <a href="{% url 'purchases:formulario_orden_compra' %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm"><i class="bi bi-plus-lg"></i> Nueva Orden</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                     </form>
+                    <table class="table table-hover table-striped" id="table1">
+                        <thead class="table">
+                            <tr>
+                                <th class="text-xs uppercase">ID Orden</th>
+                                <th class="text-xs uppercase">ID Proveedor</th>
+                                <th class="text-xs uppercase">Nombre Proveedor</th>
+                                <th class="text-xs uppercase">Fecha Asunto</th>
+                                <th class="text-xs uppercase">Entrega Estimada</th>
+                                <th class="text-xs uppercase">Estado</th>
+                                <th class="text-xs uppercase">Creado Por</th>
+                                <th class="text-xs uppercase text-center">Acciones</th>
+                                 </tr>
+                        </thead>
+                        <tbody>
+                            {% for po in page_obj %}
+                                <tr class="align-middle">
+                                    <td class="text-sm font-bold">{{ po.id_orden_compra }}</td>
+                                    <td class="text-sm">{{ po.id_supplier.id_supplier }}</td>
+                                    <td class="text-sm">{{ po.id_supplier.nombre }}</td>
+                                    <td class="text-sm">{{ po.fecha_asunto|date:"Y-m-d" }}</td>
+                                    <td class="text-sm">{{ po.fecha_de_entrega_estimada|date:"Y-m-d" }}</td>
+                                    <td>
+                                        {% if po.total_recibido|default:0 >= po.total_pedido|default:0 and po.total_pedido|default:0 > 0 %}
+                                            <span class="badge bg-success px-2 py-1 shadow-sm d-inline-block text-center" style="min-width: 160px;">RECIBIDO</span>
+                                        {% elif po.total_recibido|default:0 > 0 and po.total_recibido|default:0 < po.total_pedido|default:0 or po.Estado.simbolo == 'RECIBIDO_PARCIALMENTE' %}
+                                            <span class="badge bg-warning text-dark px-2 py-1 shadow-sm d-inline-block text-center" style="min-width: 160px;">RECIBIDO PARCIALMENTE</span>
+                                        {% elif po.Estado.simbolo == 'CONFIRMADO' %}
+                                            <span class="badge bg-primary px-2 py-1 shadow-sm d-inline-block text-center" style="min-width: 160px;">CONFIRMADO</span>
+                                        {% else %}
+                                            <span class="badge bg-info px-2 py-1 shadow-sm d-inline-block text-center" style="min-width: 160px;">{{ po.Estado.nombre|upper }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-sm">{{ po.created_by.username|default:"N/A" }}</td>
+                                    <td class="text-center">
+                                        <a href="{% url 'purchases:purchase_order_detail' po.pk %}" class="btn btn-sm btn-danger" title="Ver Detalles">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center py-5"><strong>No se encontraron órdenes de compra</strong></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% if page_obj.has_other_pages %}
+                        <nav aria-label="Pagination" class="d-flex justify-content-center mt-5">
+                            <ul class="pagination">
+                                {% if page_obj.has_previous %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}&id_orden_compra={{ request.GET.id_orden_compra }}&id_supplier__id_supplier={{ request.GET.id_supplier__id_supplier }}&estado={{ request.GET.estado }}">
+                                            <i class="bi bi-chevron-left"></i> Anterior
+                                        </a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link"><i class="bi bi-chevron-left"></i> Anterior</span>
+                                    </li>
+                                {% endif %}
+
+                                {% for i in page_obj.paginator.page_range %}
+                                    {% if page_obj.number == i %}
+                                        <li class="page-item active">
+                                            <span class="page-link">{{ i }}</span>
+                                        </li>
+                                    {% else %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page={{ i }}&id_orden_compra={{ request.GET.id_orden_compra }}&id_supplier__id_supplier={{ request.GET.id_supplier__id_supplier }}&estado={{ request.GET.estado }}">
+                                                {{ i }}
+                                            </a>
+                                        </li>
+                                    {% endif %}
+                                {% endfor %}
+
+                                {% if page_obj.has_next %}
+                                    <li class="page-item">
+                                        <a class="page-link" href="?page={{ page_obj.next_page_number }}&id_orden_compra={{ request.GET.id_orden_compra }}&id_supplier__id_supplier={{ request.GET.id_supplier__id_supplier }}&estado={{ request.GET.estado }}">
+                                            Siguiente <i class="bi bi-chevron-right"></i>
+                                        </a>
+                                    </li>
+                                {% else %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">Siguiente <i class="bi bi-chevron-right"></i></span>
+                                    </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock content %}

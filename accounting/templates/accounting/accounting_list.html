@@ -1,0 +1,140 @@
+{% extends 'major/base.html' %}
+{% load static %}
+
+{% block title %}Plan de Cuentas{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 rounded-4">
+                <div class="card-header bg-white border-bottom-0 pt-4 pb-3">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                        <div>
+                            <h3 class="fw-bold text-primary mb-0">
+                                <i class="bi bi-journal-bookmark-fill me-2"></i>Plan de Cuentas
+                            </h3>
+                            <p class="text-muted small mb-0">Gestión de la estructura contable y catálogo de cuentas</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="#" class="btn btn-primary rounded-pill px-4 shadow-sm">
+                                <i class="bi bi-plus-lg me-1"></i> Nueva Cuenta
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <!-- Buscador -->
+                    <form method="get" class="mb-4">
+                        <div class="input-group shadow-sm rounded-pill overflow-hidden border">
+                            <span class="input-group-text bg-white border-0 ps-3">
+                                <i class="bi bi-search text-muted"></i>
+                            </span>
+                            <input type="text" name="q" class="form-control border-0 shadow-none py-2" 
+                                   placeholder="Buscar por código, nombre o descripción..." value="{{ query }}">
+                            <button class="btn btn-primary px-4" type="submit">Buscar</button>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">Código</th>
+                                    <th>Nombre de la Cuenta</th>
+                                    <th>Tipo / Grupo</th>
+                                    <th>Naturaleza</th>
+                                    <th class="text-center">Control</th>
+                                    <th>Estado</th>
+                                    <th class="text-end pe-3">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cuenta in page_obj %}
+                                <tr>
+                                    <td class="ps-3 fw-bold text-dark">{{ cuenta.codigo }}</td>
+                                    <td>
+                                        <div class="d-flex flex-column">
+                                            <span class="fw-semibold">{{ cuenta.nombre }}</span>
+                                            {% if cuenta.cuenta_padre %}
+                                            <small class="text-muted">Padre: {{ cuenta.cuenta_padre.codigo }}</small>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-info-subtle text-info rounded-pill px-3">{{ cuenta.tipo_cuenta.nombre }}</span>
+                                        <div class="small text-muted mt-1">{{ cuenta.grupo_de_cuenta.nombre }}</div>
+                                    </td>
+                                    <td>{{ cuenta.naturaleza.simbolo }} - {{ cuenta.naturaleza.nombre }}</td>
+                                    <td class="text-center">
+                                        {% if cuenta.control_cuenta %}
+                                            <i class="bi bi-check-circle-fill text-success" title="Cuenta de Control"></i>
+                                        {% else %}
+                                            <i class="bi bi-dash-circle text-muted"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if cuenta.Estado.nombre == 'Activo' or cuenta.Estado.nombre == 'Active' %}
+                                            <span class="badge bg-success-subtle text-success rounded-pill px-3">Activo</span>
+                                        {% else %}
+                                            <span class="badge bg-danger-subtle text-danger rounded-pill px-3">{{ cuenta.Estado.nombre }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-3">
+                                        <div class="btn-group shadow-sm rounded-pill">
+                                            <a href="#" class="btn btn-sm btn-outline-secondary border-0 px-3" title="Editar">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a href="#" class="btn btn-sm btn-outline-danger border-0 px-3" title="Eliminar">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center py-5 text-muted">
+                                        <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+                                        No se encontraron cuentas contables que coincidan con la búsqueda.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Paginación -->
+                    {% if page_obj.has_other_pages %}
+                    <nav aria-label="Pagination" class="d-flex justify-content-center mt-4">
+                        <ul class="pagination pagination-primary">
+                            {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link rounded-pill me-2 shadow-sm" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}">
+                                        <i class="bi bi-chevron-left"></i>
+                                    </a>
+                                </li>
+                            {% endif %}
+
+                            {% for i in page_obj.paginator.page_range %}
+                                <li class="page-item {% if page_obj.number == i %}active{% endif %}">
+                                    <a class="page-link rounded-circle mx-1 shadow-sm" href="?page={{ i }}{% if query %}&q={{ query }}{% endif %}">{{ i }}</a>
+                                </li>
+                            {% endfor %}
+
+                            {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link rounded-pill ms-2 shadow-sm" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}">
+                                        <i class="bi bi-chevron-right"></i>
+                                    </a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

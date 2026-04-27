@@ -1,0 +1,542 @@
+{% extends 'major/base.html' %} {% load static %} {% block title %}{% if is_edit %}Editar{% else %}Crear{% endif %} Proveedor{% endblock %} {% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6 col-12">
+    <div class="card shadow-lg">
+      <div class="card-header bg-primary text-white">
+        <h4 class="card-title text-center mb-0">
+          <i class="bi bi-pencil-square me-2"></i>{% if is_edit %}Editar{% else %}Nuevo{% endif %} Proveedor
+        </h4>
+      </div>
+      <div class="card-body p-5">
+        <form method="post" id="supplierForm" novalidate>
+          {% csrf_token %}
+          <div class="mb-4">
+            <label for="{{form.id_supplier.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-barcode me-2 text-primary"></i>ID Proveedor <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.id_supplier.html_name}}"
+              value="{{ form.id_supplier.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ingrese el ID del proveedor"
+              id="{{form.id_supplier.id_for_label}}"
+              required
+            />
+            {% if form.id_supplier.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.id_supplier.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="invalid-feedback d-block mt-2">
+              El ID del supplier es requerido.
+            </div>
+          </div>
+          <div class="mb-4">
+            <label for="{{form.nombre.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-pencil-square me-2 text-primary"></i>Nombre legal <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.legal_nombre.html_name}}"
+              value="{{ form.legal_nombre.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ingrese el nombre legal del supplier"
+              id="{{form.legal_nombre.id_for_label}}"
+              required
+            />
+            {% if form.legal_nombre.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.legal_nombre.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-4">
+            <label for="{{form.nombre.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-pencil-square me-2 text-primary"></i>Nombre <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.nombre.html_name}}"
+              value="{{ form.nombre.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ingrese el nombre del proveedor"
+              id="{{form.nombre.id_for_label}}"
+              required
+            />
+            {% if form.nombre.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.nombre.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{form.descripcion.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-file-earmark-text me-2 text-primary"></i>Id fiscal <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.id_fiscal.html_name}}"
+              value="{{ form.id_fiscal.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ingrese el id fiscal del supplier"
+              id="{{form.id_fiscal.id_for_label}}"
+              required
+            />
+            {% if form.id_fiscal.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.id_fiscal.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+           <div class="mb-4">
+            <label for="{{form.pais.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-file-earmark-text me-2 text-primary"></i>País <span class="text-danger">*</span>
+            </label>
+            <select
+              name="{{form.pais.html_name}}"
+              class="form-select form-select-lg"
+              id="{{form.pais.id_for_label}}"
+              required
+            >
+              <option value="">-- Seleccione un país --</option>
+              {% for p in paises %}
+                <option value="{{ p }}" {% if form.pais.value == p %}selected{% endif %}>{{ p }}</option>
+              {% endfor %}
+            </select>
+            {% if form.pais.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.pais.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-4">
+            <label for="{{form.descripcion.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-file-earmark-text me-2 text-primary"></i>Estado/Provincia <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.estado_provincia.html_name}}"
+              value="{{ form.estado_provincia.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ingrese el estado o provincia del supplier"
+              id="{{form.estado_provincia.id_for_label}}"
+              required
+            />
+            {% if form.estado_provincia.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.estado_provincia.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{form.ciudad.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-rulers me-2 text-primary"></i>Ciudad <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.ciudad.html_name}}"
+              value="{{ form.ciudad.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ej: kg, m, unidad"
+              id="{{form.ciudad.id_for_label}}"
+              required
+            />
+            {% if form.ciudad.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.ciudad.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-4">
+            <label for="{{form.direccion.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-rulers me-2 text-primary"></i>Dirección <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.direccion.html_name}}"
+              value="{{ form.direccion.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ej: kg, m, unidad"
+              id="{{form.direccion.id_for_label}}"
+              required
+            />
+            {% if form.direccion.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.direccion.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{form.codigo_postal.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-box-seam me-2 text-primary"></i>Codigo postal <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.codigo_postal.html_name}}"
+              value="{{ form.codigo_postal.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ej: 10001"
+              id="{{form.codigo_postal.id_for_label}}"
+              required
+            />
+            {% if form.codigo_postal.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.codigo_postal.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+           <div class="mb-4">
+            <label for="{{form.telefono.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-box-seam me-2 text-primary"></i>Telefono <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.telefono.html_name}}"
+              value="{{ form.telefono.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ej: 10001"
+              id="{{form.telefono.id_for_label}}"
+              required
+            />
+            {% if form.telefono.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.telefono.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-4">
+            <label for="{{form.email.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-box-seam me-2 text-primary"></i>Email <span class="text-danger">*</span>
+            </label>
+            <input
+              type="email"
+              name="{{form.email.html_name}}"
+              value="{{ form.email.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ej: 10001"
+              id="{{form.email.id_for_label}}"
+              required
+            />
+            {% if form.email.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.email.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-4">
+            <label for="{{form.nombre_contacto.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-box-seam me-2 text-primary"></i>Nombre del contacto <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.nombre_contacto.html_name}}"
+              value="{{ form.nombre_contacto.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ej: 10001"
+              id="{{form.nombre_contacto.id_for_label}}"
+              required
+            />
+            {% if form.nombre_contacto.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.nombre_contacto.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-4">
+            <label for="{{form.rol_contacto.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-box-seam me-2 text-primary"></i>Rol del contacto <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.rol_contacto.html_name}}"
+              value="{{ form.rol_contacto.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ej: 10001"
+              id="{{form.rol_contacto.id_for_label}}"
+              required
+            />
+            {% if form.rol_contacto.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.rol_contacto.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-4">
+            <label for="{{form.categoria.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-box-seam me-2 text-primary"></i>Categoria <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.categoria.html_name}}"
+              value="{{ form.categoria.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ej: 10001"
+              id="{{form.categoria.id_for_label}}"
+              required
+            />
+            {% if form.categoria.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.categoria.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-4">
+            <label for="{{form.condiciones_pago.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-box-seam me-2 text-primary"></i>Condiciones de pago <span class="text-danger">*</span>
+            </label>
+            <input
+              type="text"
+              name="{{form.condiciones_pago.html_name}}"
+              value="{{ form.condiciones_pago.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ej: 10001"
+              id="{{form.condiciones_pago.id_for_label}}"
+              required
+            />
+            {% if form.condiciones_pago.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.condiciones_pago.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-4">
+            <label for="{{form.moneda.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-box-seam me-2 text-primary"></i>Moneda <span class="text-danger">*</span>
+            </label>
+            <select
+              name="{{form.moneda.html_name}}"
+              class="form-select form-select-lg"
+              id="{{form.moneda.id_for_label}}"
+              required
+            >
+              <option value="">-- Seleccione una moneda --</option>
+              {% for m in monedas %}
+                <option value="{{ m }}" {% if form.moneda.value == m %}selected{% endif %}>{{ m }}</option>
+              {% endfor %}
+            </select>
+            {% if form.moneda.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.moneda.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-4">
+            <label for="{{form.metodo_pago.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-box-seam me-2 text-primary"></i>Metodo de pago <span class="text-danger">*</span>
+            </label>
+            <input
+              type="email"
+              name="{{form.metodo_pago.html_name}}"
+              value="{{ form.metodo_pago.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ej: 10001"
+              id="{{form.metodo_pago.id_for_label}}"
+              required
+            />
+            {% if form.metodo_pago.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.metodo_pago.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-4">
+            <label for="{{form.cuenta_bancaria.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-box-seam me-2 text-primary"></i>Cuenta bancaria <span class="text-danger">*</span>
+            </label>
+            <input
+              type="email"
+              name="{{form.cuenta_bancaria.html_name}}"
+              value="{{ form.cuenta_bancaria.value|default:'' }}"
+              class="form-control form-control-lg"
+              placeholder="Ej: 10001"
+              id="{{form.cuenta_bancaria.id_for_label}}"
+              required
+            />
+            {% if form.cuenta_bancaria.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.cuenta_bancaria.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="mb-5">
+            <label for="{{form.estado.id_for_label}}" class="form-label fw-semibold">
+              <i class="bi bi-toggle2-on me-2 text-primary"></i>Estado <span class="text-danger">*</span>
+            </label>
+            <select
+              name="{{form.estado.html_name}}"
+              id="{{form.estado.id_for_label}}"
+              class="form-select form-select-lg"
+              required
+            >
+              <option value="">-- Seleccione un estado --</option>
+              <option value="Active" {% if form.estado.value == "Active" %}selected{% endif %}>Activo</option>
+              <option value="Inactive" {% if form.estado.value == "Inactive" %}selected{% endif %}>Inactivo</option>
+            </select>
+            {% if form.estado.errors %}
+            <div class="alert alert-danger mt-2">
+              <i class="bi bi-exclamation-triangle me-2"></i>
+              {% for error in form.estado.errors %}
+                {{ error }}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+
+          <div class="d-flex gap-3 justify-content-end">
+            <button type="button" class="btn btn-lg btn-secondary" onclick="history.back()">
+              <i class="bi bi-x-circle me-2"></i>Cancelar
+            </button>
+            <button type="submit" class="btn btn-lg btn-primary">
+              <i class="bi bi-check-circle me-2"></i>{% if is_edit %}Actualizar{% else %}Crear{% endif %} supplier
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('supplierForm');
+
+    // Función para validar campo
+    function validateField(field) {
+      if (field.value.trim() === '') {
+        field.classList.add('is-invalid');
+        field.classList.remove('is-valid');
+      } else {
+        field.classList.remove('is-invalid');
+        field.classList.add('is-valid');
+      }
+    }
+
+    // Validar campos al cargar la página (útil para edición)
+    form.querySelectorAll('input, select').forEach(field => {
+      validateField(field);
+    });
+
+    // Validación en tiempo real
+    form.querySelectorAll('input, select').forEach(field => {
+      field.addEventListener('change', function() {
+        validateField(this);
+      });
+
+      field.addEventListener('input', function() {
+        validateField(this);
+      });
+    });
+
+    // Validación al enviar
+    form.addEventListener('submit', function(e) {
+      let isValid = true;
+
+      form.querySelectorAll('input, select').forEach(field => {
+        validateField(field);
+        if (field.value.trim() === '') {
+          isValid = false;
+        }
+      });
+
+      if (!isValid) {
+        e.preventDefault();
+        alert('Por favor, complete todos los campos requeridos');
+      }
+    });
+  });
+</script>
+
+<style>
+  .form-control.is-invalid,
+  .form-select.is-invalid {
+    border-color: #dc3545;
+    background-image: none;
+  }
+
+  .form-control.is-valid,
+  .form-select.is-valid {
+    border-color: #198754;
+  }
+
+  .invalid-feedback {
+    color: #dc3545;
+    font-size: 0.875rem;
+    display: none !important;
+  }
+
+  .form-control.is-invalid ~ .invalid-feedback,
+  .form-select.is-invalid ~ .invalid-feedback {
+    display: block !important;
+  }
+
+  .form-control:focus,
+  .form-select:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+  }
+
+  .text-danger {
+    color: #dc3545;
+  }
+</style>
+
+{% endblock content %}

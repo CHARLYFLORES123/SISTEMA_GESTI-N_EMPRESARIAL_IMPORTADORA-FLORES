@@ -1,0 +1,126 @@
+{% extends 'major/base.html' %}
+{% load static %}
+
+{% block title %} Movimientos de Inventario{% endblock %}
+
+{% block content %}
+    <section class="section">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title">Movimientos de Inventario</h5>
+            </div>
+            <div class="card-body">
+                <!-- Filtros -->
+                <form method="get" action="{% url 'inventory:movimiento_inventario_list' %}" class="mb-4">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                            <select name="location" id="location" class="form-select form-select-sm border-gray-300 rounded-pill shadow-sm">
+                                <option value="" {% if not request.GET.location %} selected {% endif %}>Ubicación: Todas</option>
+                                {% for loc in locations %}
+                                    <option value="{{ loc.id_locacion }}" {% if request.GET.location == loc.id_locacion|stringformat:"s" %}selected{% endif %}>
+                                        {{ loc.nombre }} ({{ loc.codigo }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-3">
+                            <select name="type" id="type" class="form-select form-select-sm border-gray-300 rounded-pill shadow-sm">
+                                <option value="" {% if not request.GET.type %} selected {% endif %}>Tipo: Todos</option>
+                                {% for mt in mov_types %}
+                                    <option value="{{ mt.id }}" {% if request.GET.type == mt.id|stringformat:"s" %}selected{% endif %}>
+                                        {{ mt.nombre }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-lg-6 d-flex gap-2 flex-wrap align-items-center justify-content-lg-end">
+                            <button type="submit" class="btn btn-info btn-sm rounded-pill px-3 shadow-sm" title="Buscar">
+                                <i class="bi bi-search"></i>
+                            </button>
+                            <a href="{% url 'inventory:movimiento_inventario_list' %}" class="btn btn-secondary btn-sm rounded-pill px-3 shadow-sm" title="Limpiar Filtros">
+                                <i class="bi bi-arrow-clockwise"></i>
+                            </a>
+                            <a href="?export=csv{% if request.GET.location %}&location={{ request.GET.location }}{% endif %}{% if request.GET.type %}&type={{ request.GET.type }}{% endif %}" 
+                               class="btn btn-success btn-sm rounded-pill px-3 shadow-sm" title="Exportar CSV">
+                                <i class="bi bi-file-earmark-spreadsheet"></i> Exportar CSV
+                            </a>
+                            <a href="{% url 'inventory:lista_stock' %}" class="btn btn-warning btn-sm rounded-pill px-3 shadow-sm" title="Ver Stock Actual">
+                                <i class="bi bi-box-seam"></i> Stock
+                            </a>
+                            <a href="{% url 'inventory:create_movement' %}" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm" title="Crear Nuevo Movimiento">
+                                <i class="bi bi-plus-lg"></i> Agregar
+                            </a>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Tabla -->
+                <div class="table-responsive">
+                    <table class="table table-hover table-striped">
+                        <thead class="table">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">ID</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Fecha</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Ubicación</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Material</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Cantidad</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Tipo</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Precio Unit.</th>
+                                <th scope="col" class="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">Usuario</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in page_obj %}
+                            <tr class="align-middle">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">{{ m.id_movimiento_inventario }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm">{{ m.created_at|date:"d/m/Y H:i" }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm">{{ m.id_locacion.nombre }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm">{{ m.id_material.id_material }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm">{{ m.cantidad }} {{ m.tipo_unidad.simbolo }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="badge bg-info text-dark">{{ m.tipo_movimiento.nombre }}</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm">{{ m.moneda }} {{ m.precio|stringformat:".2f" }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm">{{ m.created_by.username|default:"N/A" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="px-6 py-4 whitespace-nowrap text-sm text-center py-5"><strong>No se encontraron movimientos.</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Paginación -->
+                {% if page_obj.has_other_pages %}
+                    <nav aria-label="Pagination" class="d-flex justify-content-center mt-5">
+                        <ul class="pagination">
+                            {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if request.GET.location %}&location={{ request.GET.location }}{% endif %}{% if request.GET.type %}&type={{ request.GET.type }}{% endif %}">
+                                        <i class="bi bi-chevron-left"></i> Anterior
+                                    </a>
+                                </li>
+                            {% endif %}
+
+                            {% for i in page_obj.paginator.page_range %}
+                                <li class="page-item {% if page_obj.number == i %}active{% endif %}">
+                                    <a class="page-link" href="?page={{ i }}{% if request.GET.location %}&location={{ request.GET.location }}{% endif %}{% if request.GET.type %}&type={{ request.GET.type }}{% endif %}">{{ i }}</a>
+                                </li>
+                            {% endfor %}
+
+                            {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if request.GET.location %}&location={{ request.GET.location }}{% endif %}{% if request.GET.type %}&type={{ request.GET.type }}{% endif %}">
+                                        Siguiente <i class="bi bi-chevron-right"></i>
+                                    </a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+{% endblock %}

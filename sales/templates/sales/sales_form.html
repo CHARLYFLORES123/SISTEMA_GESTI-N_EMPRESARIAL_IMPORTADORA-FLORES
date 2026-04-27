@@ -1,0 +1,220 @@
+{% extends 'major/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header d-flex justify-content-between">
+            <h4><i class="bi {% if is_edit %}bi-pencil-square{% else %}bi-cart-plus{% endif %} me-2"></i>{{ title }}</h4>
+            <a href="{% url 'sales:ventas_list' %}" class="btn btn-secondary btn-sm">Volver</a>
+        </div>
+        <div class="card-body">
+            <form id="salesForm">
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">Cliente</label>
+                        <select class="form-select" id="id_customer" required>
+                            <option value="">Seleccione un cliente...</option>
+                            {% for customer in customers %}
+                            <option value="{{ customer.id_customer }}" {% if orden.id_customer.id_customer == customer.id_customer %}selected{% endif %}>{{ customer.nombre }} ({{ customer.id_customer }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% if is_edit %}
+                    <div class="col-md-4">
+                        <label class="form-label">Estado</label>
+                        <select class="form-select" id="estado" required>
+                            {% for est in estados_venta %}
+                            <option value="{{ est.id }}" {% if orden.Estado.id == est.id %}selected{% endif %}>{{ est.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
+                    <div class="{% if is_edit %}col-md-4{% else %}col-md-6{% endif %}">
+                        <label class="form-label">Fecha de Entrega Estimada</label>
+                        <input type="date" class="form-control" id="fecha_entrega" value="{{ orden.fecha_de_entrega_estimada|date:'Y-m-d' }}" required>
+                    </div>
+                </div>
+
+                <h5>Líneas de Venta</h5>
+                <div class="table-responsive">
+                    <table class="table table-bordered" id="linesTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 40%;">Material</th>
+                                <th>Cantidad</th>
+                                <th>Entregado</th>
+                                <th>Unidad</th>
+                                <th>Precio Unit.</th>
+                                <th>Total</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Las líneas se agregan aquí -->
+                        </tbody>
+                    </table>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm mb-3" id="addRow">
+                    <i class="bi bi-plus-circle me-1"></i>Agregar Línea
+                </button>
+
+                <div class="row justify-content-end">
+                    <div class="col-md-3">
+                        <div class="alert alert-info py-2 text-end">
+                            <strong>Gran Total: <span id="grandTotal">0.00</span></strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-end">
+                    <button type="submit" class="btn btn-success px-5">Guardar Orden de Venta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const addRowBtn = document.getElementById('addRow');
+        const tableBody = document.querySelector('#linesTable tbody');
+        const salesForm = document.getElementById('salesForm');
+
+        function calculateRow(row) {
+            const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+            const price = parseFloat(row.querySelector('.price-input').value) || 0;
+            row.querySelector('.row-total').textContent = (qty * price).toFixed(2);
+            updateGrandTotal();
+        }
+
+        function addRow(data = {}) {
+            const tr = document.createElement('tr');
+            tr.dataset.pk = data.pk || '';
+            tr.innerHTML = `
+                <td>
+                    <select class="form-select mat-select" required>
+                        <option value="">Seleccione...</option>
+                        {% for m in materials %}
+                        <option value="{{ m.id_material }}" data-unit="{{ m.unidad.simbolo }}" ${data.id_material === '{{ m.id_material }}' ? 'selected' : ''}>{{ m.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </td>
+                <td><input type="number" class="form-control qty-input" min="1" value="${data.quantity || 1}" required></td>
+                <td><input type="number" class="form-control delivered-input" min="0" value="${data.quantity_delivered || 0}" required></td>
+                <td><input type="text" class="form-control unit-input" value="${data.unit || ''}" readonly></td>
+                <td><input type="number" class="form-control price-input" step="0.01" value="${data.price || ''}" required></td>
+                <td class="text-end py-3"><span class="row-total">0.00</span></td>
+                <td><button type="button" class="btn btn-danger btn-sm remove-row"><i class="bi bi-trash"></i></button></td>
+            `;
+            tableBody.appendChild(tr);
+
+            tr.querySelector('.mat-select').addEventListener('change', (e) => {
+                const option = e.target.options[e.target.selectedIndex];
+                tr.querySelector('.unit-input').value = option.dataset.unit || '';
+            });
+
+            tr.querySelectorAll('input').forEach(input => {
+                input.addEventListener('input', () => calculateRow(tr));
+            });
+
+            tr.querySelector('.remove-row').addEventListener('click', () => {
+                tr.remove();
+                updateGrandTotal();
+            });
+
+            calculateRow(tr);
+        }
+
+        function updateGrandTotal() {
+            let total = 0;
+            document.querySelectorAll('.row-total').forEach(el => total += parseFloat(el.textContent));
+            document.getElementById('grandTotal').textContent = total.toFixed(2);
+        }
+
+        addRowBtn.addEventListener('click', () => addRow());
+
+        {% if is_edit %}
+        const existingLines = [
+            {% for line in lineas_orden %}
+            {
+                pk: "{{ line.pk }}",
+                id_material: "{{ line.id_material.id_material }}",
+                quantity: {{ line.cantidad }},
+                quantity_delivered: {{ line.cantidad_entregada|default:0 }},
+                price: {{ line.precio }},
+                unit: "{{ line.unidad_material.simbolo }}"
+            },
+            {% endfor %}
+        ];
+        existingLines.forEach(l => addRow(l));
+        {% endif %}
+
+        salesForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = salesForm.querySelector('button[type="submit"]');
+            
+            const lines = [];
+            document.querySelectorAll('#linesTable tbody tr').forEach((tr, index) => {
+                const materialId = tr.querySelector('.mat-select').value;
+                if (materialId) {
+                    lines.push({
+                        pk: tr.dataset.pk,
+                        id_material: materialId,
+                        quantity: tr.querySelector('.qty-input').value,
+                        quantity_delivered: tr.querySelector('.delivered-input').value,
+                        price: tr.querySelector('.price-input').value,
+                        unidad_material: tr.querySelector('.unit-input').value,
+                        position: index + 1
+                    });
+                }
+            });
+
+            if (lines.length === 0) return Swal.fire('Error', 'Debe agregar al menos una línea', 'error');
+
+            try {
+                submitBtn.disabled = true;
+                const originalBtnText = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Procesando...';
+
+                const payload = {
+                    id_customer: document.getElementById('id_customer').value,
+                    fecha_de_entrega_estimada: document.getElementById('fecha_entrega').value,
+                    lineas: lines,
+                    {% if is_edit %}estado: document.getElementById('estado').value{% endif %}
+                };
+
+                const url = {% if is_edit %}"{% url 'sales:actualizar_orden_de_venta' orden.pk %}"{% else %}"{% url 'sales:crear_orden_de_venta' %}"{% endif %};
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const res = await response.json();
+                if (res.success) {
+                    await Swal.fire({
+                        title: '¡Éxito!',
+                        text: res.message,
+                        icon: 'success',
+                        confirmButtonText: 'Ir al listado'
+                    });
+                    window.location.href = res.redirect_url;
+                } else {
+                    await Swal.fire('Error', res.error, 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnText;
+                }
+            } catch (error) {
+                console.error('Error al guardar la venta:', error);
+                Swal.fire('Error', 'Ocurrió un error inesperado en el servidor.', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = 'Guardar Orden de Venta';
+            }
+        });
+    });
+</script>
+{% endblock %}

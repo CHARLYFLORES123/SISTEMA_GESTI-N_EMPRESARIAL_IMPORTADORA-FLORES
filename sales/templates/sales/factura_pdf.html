@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        /* Configuración para Ticket Térmico de 80mm */
+        @page { 
+            size: 80mm 250mm; 
+            margin: 2mm; 
+        }
+        body { 
+            font-family: 'Courier', monospace; 
+            font-size: 9px; 
+            color: black; 
+            line-height: 1.2;
+        }
+        .text-center { text-align: center; }
+        .text-right { text-align: right; }
+        .bold { font-weight: bold; }
+        
+        .header { margin-bottom: 5px; }
+        .logo { font-size: 18px; font-weight: bold; margin-bottom: 2px; }
+        
+        .divider { border-top: 1px dashed black; margin: 5px 0; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        .items-table th { border-bottom: 1px solid black; padding: 2px 0; text-align: left; }
+        .items-table td { padding: 2px 0; vertical-align: top; }
+        
+        .totals-table td { padding: 1px 0; }
+        .amount-words { font-size: 8px; margin-top: 5px; font-style: italic; text-transform: uppercase; }
+        .qr-container { margin-top: 15px; }
+    </style>
+</head>
+<body>
+    <div class="header text-center">
+        <div class="logo">SF</div>
+        <div class="bold">IMPORTADORA-FLORES</div>
+        <div class="bold">FACTURA</div>
+        <div>Sociedad comercial Ltda</div>
+        <div>JR. LAS FLORES 123, LIMA</div>
+        <div>Telf: 236512525</div>
+        <div>RUC: 20601234567</div>
+        <div>LA PAZ - BOLIVIA</div>
+        <div>------------------------------------------------------</div>
+
+
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="bold text-center">BOLETA ELECTRÓNICA</div>
+    <div class="text-center">SERIE: B001-{{ orden.id_orden_venta|stringformat:"05d" }}</div>
+    <div>FECHA: {{ today|date:"Y-m-d H:i:s" }}</div>
+    <div>CLIENTE: {{ orden.id_customer.nombre|truncatechars:25 }}</div>
+    
+    <div class="divider"></div>
+
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th width="45%">DESC</th>
+                <th width="15%" class="text-center">CANT</th>
+                <th width="20%" class="text-right">P.U.</th>
+                <th width="20%" class="text-right">IMP</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for linea in lineas %}
+            <tr>
+                <td>{{ linea.id_material.nombre|truncatechars:15 }}</td>
+                <td class="text-center">{{ linea.cantidad|floatformat:0 }}</td>
+                <td class="text-right">{{ linea.precio|floatformat:2 }}</td>
+                <td class="text-right">{{ linea.subtotal|floatformat:2 }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="divider"></div>
+
+    <table class="totals-table">
+        <tr>
+            <td>OP. GRAVADA:</td>
+            <td class="text-right">{{ orden.id_customer.moneda }} {{ subtotal_gravado|floatformat:2 }}</td>
+        </tr>
+        <tr>
+            <td>I.G.V. (18%):</td>
+            <td class="text-right">{{ orden.id_customer.moneda }} {{ igv|floatformat:2 }}</td>
+        </tr>
+        <tr class="bold">
+            <td>TOTAL A PAGAR:</td>
+            <td class="text-right" style="font-size: 11px;">{{ orden.id_customer.moneda }} {{ total_general|floatformat:2 }}</td>
+        </tr>
+    </table>
+
+    <div class="amount-words">
+        SON: {{ total_letras }} {{ orden.id_customer.moneda }}
+    </div>
+
+    <div class="qr-container text-center">
+        <img src="data:image/png;base64,{{ qr_code }}" width="80" height="80">
+        <div style="font-size: 7px; margin-top: 3px;">Representación impresa de la Boleta Electrónica</div>
+    </div>
+
+    <div class="divider"></div>
+    
+    <div class="text-center">
+        <p>GRACIAS POR TU COMPRA</p>
+        <p style="font-size: 7px;">SIST-FLORES: Gestión Inteligente</p>
+    </div>
+</body>
+</html>

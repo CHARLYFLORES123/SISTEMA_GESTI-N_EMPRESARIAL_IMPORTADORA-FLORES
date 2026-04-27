@@ -1,0 +1,56 @@
+{% extends 'major/base.html' %}
+{% load static %}
+
+{% block title %}Historial de Reportes{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+    <div class="page-title">
+        <div class="row">
+            <div class="col-12 col-md-6 order-md-1 order-last">
+                <h3>Historial de Generación de Reportes</h3>
+                <p class="text-subtitle text-muted">Registro de actividad de acceso y generación de indicadores.</p>
+            </div>
+            <div class="col-12 col-md-6 order-md-2 order-first text-end">
+                <a href="{% url 'reporting:reports_dashboard' %}" class="btn btn-sm btn-primary shadow-sm">
+                    <i class="bi bi-speedometer2"></i> Volver al Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <section class="section">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h4 class="card-title mb-0">Logs del Sistema</h4>
+            </div>
+            <div class="card-body px-0 pb-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-lg mb-0">
+                        <thead>
+                            <tr class="table-light">
+                                <th class="ps-4">Usuario</th>
+                                <th>Módulo / Acción</th>
+                                <th class="pe-4">Fecha de Generación</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in logs %}
+                            <tr>
+                                <td class="ps-4 font-bold text-primary">{{ log.generated_by.username }}</td>
+                                <td>{{ log.module_name }}</td>
+                                <td class="pe-4 text-muted">{{ log.generated_at|date:"d/m/Y H:i:s" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="text-center py-5 text-muted">No existen registros de actividad en este momento.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
